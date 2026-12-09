@@ -208,7 +208,7 @@ const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
-  { id: 'robota', name: 'robota.ua (вакансії)', every: 15, mode: 'recent', fetch: robotaUa },
+  { id: 'robota', name: 'robota.ua (вакансії)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
 ];

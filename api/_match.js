@@ -68,7 +68,7 @@ const SELF_INTRO = rx('(?:^|[.!?\\n]\\s*)(?:я|i\\s*\'?\\s*a?m(?:\\s+an?)?)\\s+(
 const NEED = rx('потрібн|потрібе|треба|шука|нужн|нужен|требует|ищу|ищем|need|looking\\s+for|hiring|вакансі|ваканси|замовлен|бюджет|budget');
 
 // Вакансії не за твоїм профілем (на початку заголовка в каналах-підбірках)
-const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|тестировщик|тестувальник|devops|data|motion|моушн|3d|иллюстратор|ілюстратор|illustrator)');
+const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|manual|тестировщик|тестувальник|devops|data|motion|моушн|3d|иллюстратор|ілюстратор|illustrator)');
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Слово шукаємо з початку слова («москв» → «Москві», «Москва»); коротке (до 3 літер) — лише цілим словом («руб», «рф»)
@@ -245,6 +245,7 @@ const GREETING = rx('^[^\\p{L}]*(?:здравствуйте|привет(?:ст�
 
 // Звичайне джерело (біржа, RSS) → замовлення
 function leadFromItem(item, src, cfg) {
+  if (src.roleCheck && OTHER_ROLE.test(item.title) && !WEBFLOW.test(item.title)) return null;
   const c = classify(`${item.title}\n${item.text}`, cfg, src.only, src.titleSites ? { title: item.title } : {});
   if (!c.cats.length && !c.word) return null;
   if (cfg.minBudget > 0 && item.budget && item.budget.usd != null && item.budget.usd < cfg.minBudget) return null;
