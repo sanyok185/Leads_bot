@@ -2,7 +2,7 @@
 //   …/api/leads-cron?key=LEADS_SECRET           — звичайна перевірка
 //   …/api/leads-cron?key=LEADS_SECRET&setup=1   — один раз: підключити бота до Telegram і перевірити налаштування
 //   …/api/leads-cron?key=LEADS_SECRET&dry=1     — показати, що бот знайшов би зараз (нічого не надсилає)
-const { tg, redisConf, loadAll, ownerId } = require('./_lib');
+const { tg, redisConf, loadAll, saveCfg, ownerId } = require('./_lib');
 const { run } = require('./_run');
 
 const COMMANDS = [
@@ -14,6 +14,7 @@ const COMMANDS = [
   { command: 'stop', description: 'Стоп-слова' },
   { command: 'budget', description: 'Мінімальний бюджет у $' },
   { command: 'age', description: 'Наскільки свіжі (годин)' },
+  { command: 'account', description: 'Читати чати через мій акаунт' },
   { command: 'check', description: 'Перевірити зараз' },
   { command: 'pause', description: 'Пауза' },
   { command: 'resume', description: 'Продовжити' },
@@ -36,6 +37,10 @@ module.exports = async (req, res) => {
     await tg('setMyCommands', { commands: COMMANDS });
     const me = await tg('getMe', {});
     const { cfg } = await loadAll();
+    if (cfg.host !== req.headers.host) {
+      cfg.host = req.headers.host;
+      await saveCfg(cfg);
+    }
     const test = await run({ dry: true });
     return res.status(200).json({
       ok: !!hook.ok,
@@ -43,6 +48,7 @@ module.exports = async (req, res) => {
       webhook: hook.ok ? url : hook.description,
       owner: ownerId(cfg) || 'ще немає: відкрий бота в Telegram і натисни /start',
       ai: process.env.GEMINI_API_KEY ? 'підключено' : 'без ШІ (можна додати GEMINI_API_KEY)',
+      account: !process.env.TG_API_ID || !process.env.TG_API_HASH ? 'немає TG_API_ID / TG_API_HASH' : cfg.accountOn ? `підключено, папка «${cfg.folder}»` : `увійти: https://${req.headers.host}/api/tg-login?key=…`,
       sources_ok: test.checked.length - Object.keys(test.errors).length,
       sources_errors: test.errors,
       matches_on_pages_now: test.found,

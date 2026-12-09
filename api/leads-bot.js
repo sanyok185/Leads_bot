@@ -22,6 +22,7 @@ const HELP = [
   '💰 <code>/budget 100</code> — не надсилати з бюджетом менше $100 (0 — вимкнути)',
   '🕒 <code>/age 24</code> — лише замовлення, свіжіші за 24 години (за замовчуванням)',
   '',
+  '🔐 /account — читати ще й чати через твій акаунт (папка «Замовлення»)',
   '/status — що з джерелами · /check — перевірити зараз · /pause · /resume',
   '🙈 під замовленням — прибрати його з чату',
 ].join('\n');
@@ -237,6 +238,41 @@ async function onMessage(msg) {
       cfg.ai = !cfg.ai;
       await saveCfg(cfg);
       return send(chatId, cfg.ai ? '🤖 ШІ-фільтр увімкнено.' : '🤖 ШІ-фільтр вимкнено, лишився фільтр за словами.');
+    }
+
+    case '/account': {
+      if (!process.env.TG_API_ID || !process.env.TG_API_HASH) {
+        return send(chatId, '🔐 Щоб бот читав чати через твій акаунт, додай у Vercel змінні <code>TG_API_ID</code> і <code>TG_API_HASH</code> (з my.telegram.org → API development tools), зроби Redeploy і знову натисни /account.');
+      }
+      const link = cfg.host ? `https://${cfg.host}/api/tg-login?key=${process.env.LEADS_SECRET}` : null;
+      let info;
+      try {
+        info = await require('./_account').accountInfo(cfg);
+      } catch (e) {
+        return send(chatId, `⚠️ Не вдалося підключитися до акаунта: ${escapeHtml(e.errorMessage || e.message)}${link ? `\n\nУвійти заново: ${escapeHtml(link)}` : ''}`);
+      }
+      if (!info.connected) {
+        return send(chatId, `🔐 Акаунт не підключено.\n\nУвійди тут (номер, код і пароль вводиш лише ти):\n${link ? escapeHtml(link) : 'спершу відкрий адресу з &setup=1'}`);
+      }
+      const lines = [`🔐 Підключено: ${escapeHtml(info.username ? '@' + info.username : info.name)}`];
+      if (info.folderFound) lines.push(`📁 Папка «${escapeHtml(cfg.folder)}»: чатів ${info.chats}. Бот читає нові повідомлення з них щохвилини.`);
+      else lines.push(`📁 Папки «${escapeHtml(cfg.folder)}» немає. Створи її в Telegram: Налаштування → Папки чатів → Створити папку, і додай туди фриланс-чати.${info.folders.length ? `\nТвої папки: ${info.folders.map(escapeHtml).join(', ')}. Вибрати іншу: <code>/folder Назва</code>` : ''}`);
+      lines.push('', 'Вийти з акаунта й видалити сесію: /logout');
+      return send(chatId, lines.join('\n'));
+    }
+
+    case '/folder': {
+      if (!arg) return send(chatId, `📁 Бот читає папку «${escapeHtml(cfg.folder)}». Змінити: <code>/folder Назва папки</code>`);
+      cfg.folder = arg.slice(0, 60);
+      await saveCfg(cfg);
+      return send(chatId, `📁 Тепер читаю папку «${escapeHtml(cfg.folder)}». Нові чати в ній бот запам'ятає з першої перевірки, а надсилатиме те, що з'явиться після неї.`);
+    }
+
+    case '/logout': {
+      try { await require('./_account').logout(); } catch (e) { /* сесію могли завершити в Telegram */ }
+      cfg.accountOn = false;
+      await saveCfg(cfg);
+      return send(chatId, '🔓 Вийшов з акаунта й видалив сесію. Чати більше не читаю. Підключити знову: /account');
     }
 
     case '/check':

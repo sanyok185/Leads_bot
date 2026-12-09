@@ -32,7 +32,7 @@ async function run({ dry = false, force = false, only = null } = {}) {
   const report = { checked: [], errors: {}, found: 0, sent: 0, dropped: [], queued: 0 };
   try {
     const sources = sourcesFor(cfg).filter((s) => (only ? only.includes(s.id) : force || dry || due(s, state, now)));
-    const results = await Promise.allSettled(sources.map((s) => s.fetch()));
+    const results = await Promise.allSettled(sources.map((s) => s.fetch(state)));
 
     let fresh = [], seeds = [];
     sources.forEach((src, i) => {
@@ -52,8 +52,8 @@ async function run({ dry = false, force = false, only = null } = {}) {
 
       // Які записи нові
       let newItems, seeding = false;
-      if (dry) {
-        newItems = items;
+      if (dry || src.mode === 'self') {
+        newItems = items; // джерело саме відстежує, що нове (акаунт)
       } else if (src.mode === 'cursor') {
         const cur = state.cur[src.id];
         const max = items.reduce((m, x) => Math.max(m, x.n || 0), cur || 0);
@@ -76,7 +76,23 @@ async function run({ dry = false, force = false, only = null } = {}) {
 
       // Записи → замовлення
       let leads = [];
-      if (src.telegram) {
+      if (src.account) {
+        // Чати з акаунта: підпис кожного чату рахуємо окремо, контакт — автор повідомлення
+        const byChat = new Map();
+        for (const p of newItems) { if (!byChat.has(p.channel)) byChat.set(p.channel, []); byChat.get(p.channel).push(p); }
+        for (const [chat, posts] of byChat) {
+          const ignore = boilerplateOf(posts, chat);
+          for (const p of posts) {
+            for (const l of leadsFromPost(p, src, cfg, ignore)) {
+              l.srcName = `Telegram-чат · ${p.channelTitle}`;
+              if (p.senderUsername && !l.contacts.tg.includes(p.senderUsername)) l.contacts.tg.unshift(p.senderUsername);
+              else if (!p.senderUsername && p.senderId) l.uid = p.senderId;
+              l.who = p.author || l.who;
+              leads.push(l);
+            }
+          }
+        }
+      } else if (src.telegram) {
         const ignore = boilerplateOf(items, src.id.slice(3));
         for (const p of newItems) leads.push(...leadsFromPost(p, src, cfg, ignore));
       } else {
@@ -128,7 +144,12 @@ async function run({ dry = false, force = false, only = null } = {}) {
       let i = 0;
       for (; i < toSend.length && i < SEND_PER_RUN; i++) {
         const l = toSend[i];
-        const r = await send(owner, format(l), buttons(l));
+        let r = await send(owner, format(l), buttons(l));
+        if (!r.ok && r.error_code === 400 && l.uid) {
+          // Посилання на автора без юзернейма Telegram може не прийняти — шлемо без нього
+          delete l.uid;
+          r = await send(owner, format(l), buttons(l));
+        }
         if (!r.ok) {
           console.error('send failed', r.description);
           if (r.error_code === 400) continue; // зіпсоване повідомлення — пропускаємо
@@ -155,9 +176,9 @@ async function run({ dry = false, force = false, only = null } = {}) {
   } finally {
     if (hasRedis && !dry) {
       // Прибираємо з пам'яті джерела, яких уже немає в налаштуваннях
-      const ids = new Set(sourcesFor(cfg).map((s) => s.id).concat(require('./_sources').BUILTIN.map((b) => b.id)));
+      const ids = new Set(sourcesFor(cfg).map((s) => s.id).concat(require('./_sources').BUILTIN.map((b) => b.id), ['acct']));
       for (const part of ['cur', 'recent', 'last', 'err', 'ok']) {
-        for (const id of Object.keys(state[part])) if (!ids.has(id)) delete state[part][id];
+        for (const id of Object.keys(state[part])) if (!ids.has(id) && !(cfg.accountOn && id.startsWith('acct:'))) delete state[part][id];
       }
       await pipeline([['SET', K.state, JSON.stringify(state)], ['DEL', K.lock]]);
     }
@@ -180,6 +201,7 @@ function statusText(cfg, state) {
   out.push(`Остання перевірка: ${ago(state.lastRun)}`);
   out.push('', '<b>Біржі</b>');
   for (const b of BUILTIN) out.push(cfg.off.includes(b.id) ? `⏹ ${escapeHtml(b.name)} — вимкнено` : line(b.id, b.name));
+  if (cfg.accountOn) out.push('', '<b>Твій акаунт</b>', line('acct', `папка «${cfg.folder}»`));
   out.push('', `<b>Telegram-канали (${cfg.channels.length})</b>`);
   for (const ch of cfg.channels) out.push(line(`tg:${ch.toLowerCase()}`, `@${ch}`));
   if (cfg.rss.length) {

@@ -224,6 +224,13 @@ function sourcesFor(cfg) {
   for (const ch of cfg.channels) {
     list.push({ id: `tg:${ch.toLowerCase()}`, name: `@${ch}`, every: 1, mode: 'cursor', telegram: true, fetch: () => telegramChannel(ch) });
   }
+  // Твій Telegram-акаунт: чати й закриті канали з папки (бібліотеку завантажуємо лише тоді, коли вона потрібна)
+  if (cfg.accountOn && process.env.TG_API_ID && process.env.TG_API_HASH) {
+    list.push({
+      id: 'acct', name: `Акаунт · папка «${cfg.folder}»`, every: 1, mode: 'self', telegram: true, account: true,
+      fetch: (state) => require('./_account').fetchAccount(cfg, state).then((r) => r.posts),
+    });
+  }
   for (const url of cfg.rss) {
     const id = `rss:${hash(url)}`;
     let host = url;

@@ -276,6 +276,7 @@ function format(lead) {
     ...c.phones.slice(0, 2).map(escapeHtml),
   ];
   out.push('');
+  if (lead.uid && !c.tg.length) contact.unshift(`<a href="tg://user?id=${escapeAttr(lead.uid)}">${escapeHtml(lead.who || 'автор')}</a>`);
   if (contact.length) out.push(`👤 Контакт: ${contact.join(' · ')}`);
   else if (lead.via) out.push(`👤 ${escapeHtml(lead.via)}${lead.who ? ` · замовник ${escapeHtml(lead.who)}` : ''}`);
   else if (lead.who) out.push(`👤 ${escapeHtml(lead.who)} (контакт у пості)`);

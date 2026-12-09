@@ -1,0 +1,9 @@
+{
+  "name": "leads-bot",
+  "private": true,
+  "description": "Telegram-бот: нові замовлення на Webflow, сайти й верстку",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "telegram": "^2.26.22"
+  }
+}
