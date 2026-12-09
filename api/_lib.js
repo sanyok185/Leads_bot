@@ -83,7 +83,12 @@ const DEFAULT_CHANNELS = [
   'FrWork3',               // Фриланс, віддалена робота
   'freegolup',             // Голубь на Фрилансе
   'tildajobs',             // Tilda / замовлення
+  'frontend_remote',       // Frontend Remote / Engineering Jobs (англ.)
+  'forfrontend',           // Job for Frontend (14 тис. підписників)
 ];
+// Канали, додані в оновленнях: з'являються в списку один раз, навіть якщо налаштування вже збережені
+const ADDED_CHANNELS = { 2: ['frontend_remote', 'forfrontend'] };
+const CFG_VERSION = 2;
 
 // Стоп-слова: замовлення з ними не надсилаються (за замовчуванням відсіює ринок рф). Змінюється командою /stop.
 const DEFAULT_STOP = [
@@ -108,6 +113,12 @@ function normCfg(c) {
   const cfg = { ...DEFAULT_CFG, ...(c || {}) };
   cfg.cats = { ...DEFAULT_CFG.cats, ...((c && c.cats) || {}) };
   for (const k of ['off', 'channels', 'rss', 'words', 'stop']) if (!Array.isArray(cfg[k])) cfg[k] = DEFAULT_CFG[k].slice();
+  if (c && (c.v || 1) < CFG_VERSION) {
+    for (let v = (c.v || 1) + 1; v <= CFG_VERSION; v++) {
+      for (const ch of ADDED_CHANNELS[v] || []) if (!cfg.channels.some((x) => x.toLowerCase() === ch.toLowerCase())) cfg.channels.push(ch);
+    }
+  }
+  cfg.v = CFG_VERSION;
   return cfg;
 }
 

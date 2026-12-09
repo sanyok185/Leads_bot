@@ -150,7 +150,7 @@ async function run({ dry = false, force = false, only = null } = {}) {
   } finally {
     if (hasRedis && !dry) {
       // Прибираємо з пам'яті джерела, яких уже немає в налаштуваннях
-      const ids = new Set(sourcesFor(cfg).map((s) => s.id).concat(['fh', 'fl', 'djinni']));
+      const ids = new Set(sourcesFor(cfg).map((s) => s.id).concat(require('./_sources').BUILTIN.map((b) => b.id)));
       for (const part of ['cur', 'recent', 'last', 'err', 'ok']) {
         for (const id of Object.keys(state[part])) if (!ids.has(id)) delete state[part][id];
       }

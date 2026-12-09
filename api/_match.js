@@ -7,12 +7,13 @@ const rx = (src) => new RegExp(src, 'iu');
 
 // ---------- Категорії ----------
 const CATS = {
-  webflow: { label: '🟣 Webflow', title: 'Webflow' },
+  webflow: { label: '🔥 Webflow', title: 'Webflow' },
   sites: { label: '🟢 Сайт / лендінг', title: 'Сайти під ключ і лендінги' },
   layout: { label: '🔵 Верстка', title: 'Верстка з Figma' },
 };
 
-const WEBFLOW = rx('webflow|web-flow|вебфлоу|вебфлов|веб-флоу');
+// Webflow і його екосистема: Relume, Finsweet, Client-First, Wized, сайти *.webflow.io
+const WEBFLOW = rx('webflow|web-flow|вебфлоу|вебфлов|веб-флоу|веб\\s+флоу|relume|finsweet|client[\\s-]?first|wized|\\.webflow\\.io');
 
 const SITE_WORD = '(?:сайт|сайта|сайту|сайты|сайти|сайтів|сайтов|веб-?сайт\\S*|лендинг\\S*|лендінг\\S*|landing\\S*|односторінков\\S*|одностраничн\\S*|інтернет-магазин\\S*|интернет-магазин\\S*|сайт-візитк\\S*|сайт-визитк\\S*)';
 const SITE_VERB = '(?:розробк\\S*|розробит\\S*|розробіть|створенн\\S*|створит\\S*|створіть|зробит\\S*|зробіть|разработ\\S*|создани\\S*|создат\\S*|создайте|сделат\\S*|сделайте|собрат\\S*|зібрат\\S*|нужен|нужна|нужно|потрібен|потрібна|потрібно|треба|требуется|необхідн\\S*|необходим\\S*|шукаю|шукаємо|ищу|ищем|редизайн\\S*|переробит\\S*|переделат\\S*)';
@@ -72,6 +73,17 @@ function sitesMatch(t) {
     if (m && !CONTENT.test(m[0])) return true;
   }
   return false;
+}
+
+// «Саме Webflow» чи «Webflow серед варіантів» (WordPress, Webflow або подібне)
+const OTHER_CMS = /wordpress|wix|framer|shopify|squarespace|tilda|тильд|тільд|elementor|or similar|or another|or other|або\s+(?:інш|подібн)|или\s+(?:друг|подобн)|ou outra|o similar|ou autre/i;
+function webflowStrength(title, text) {
+  if (WEBFLOW.test(title || '')) return 'strong';
+  const t = String(text || '');
+  const m = t.match(WEBFLOW);
+  if (!m) return null;
+  const around = t.slice(Math.max(0, m.index - 60), m.index + 70);
+  return OTHER_CMS.test(around) ? 'option' : 'strong';
 }
 
 // Повертає { cats: [...], word?: '...' } або причину, чому не підходить.
@@ -198,12 +210,14 @@ function leadsFromPost(post, src, cfg, ignore) {
   const contacts = contactsOf(text, hrefs, ignore);
   const lines = post.lines.map((l) => l.text).filter(Boolean);
   // Заголовок — перший змістовний рядок (не «Здравствуйте!» і не самі хештеги)
-  let ti = lines.findIndex((l) => !GREETING.test(l) && !/^(?:#\S+\s*)+$/.test(l) && l.replace(/[^\p{L}\d]/gu, '').length >= 6);
+  const okTitle = (l, min) => !GREETING.test(l) && !/^(?:#\S+\s*)+$/.test(l) && !/^\S*https?:\/\/\S+$/.test(l) && !/:\s*$/.test(l) && l.replace(/[^\p{L}\d]/gu, '').length >= min;
+  let ti = lines.findIndex((l) => okTitle(l, 15));
+  if (ti < 0) ti = lines.findIndex((l) => okTitle(l, 6));
   if (ti < 0) ti = 0;
   const title = (lines[ti] || '').replace(/^[^\p{L}\d]+/u, '').slice(0, 200);
   if (OTHER_ROLE.test(title) && !c.cats.includes('webflow')) return [];
   return [{
-    ...base, key: post.key, cats: c.cats, word: c.word, title,
+    ...base, key: post.key, cats: c.cats, word: c.word, title, wf: c.cats.includes('webflow') ? webflowStrength(title, text) : null,
     text: lines.filter((_, i) => i !== ti).join('\n'), url: post.url, contacts,
     who: post.author || null,
   }];
@@ -217,14 +231,15 @@ function leadFromItem(item, src, cfg) {
   if (!c.cats.length && !c.word) return null;
   if (cfg.minBudget > 0 && item.budget && item.budget.usd != null && item.budget.usd < cfg.minBudget) return null;
   const contacts = src.mode === 'recent' && src.id.startsWith('rss:') ? contactsOf(item.text, [], null) : { tg: [], emails: [], phones: [], links: [] };
-  return { ...item, src: src.id, srcName: src.name, cats: c.cats, word: c.word, contacts };
+  const wf = c.cats.includes('webflow') ? webflowStrength(item.title, item.text) : null;
+  return { ...item, src: src.id, srcName: src.name, cats: c.cats, word: c.word, contacts, wf };
 }
 
 // ---------- Повідомлення ----------
 const cut = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + '…' : s);
 
 function format(lead) {
-  const tags = lead.cats.map((c) => CATS[c].label);
+  const tags = lead.cats.map((c) => (c === 'webflow' && lead.wf === 'option' ? '🟣 Webflow підходить' : CATS[c].label));
   if (lead.word) tags.push(`⭐ «${escapeHtml(lead.word)}»`);
   const out = [`${tags.join(' ')} · ${escapeHtml(lead.srcName)}`, '', `<b>${escapeHtml(cut(lead.title || 'Без назви', 200))}</b>`];
   if (lead.budget && lead.budget.text) {

@@ -57,9 +57,15 @@ function budgetOf(min, max, cur, rate) {
 
 // ---------- Freelancehunt (відкритий API, без ключа) ----------
 // Рубрики: 124 HTML & CSS, 43 Веб-дизайн, 96 Створення сайтів, 99 Веб-програмування
+// Дві стрічки: веб-рубрики й усі нові проєкти (Webflow буває й у дизайні, no-code чи маркетингу)
 async function freelancehunt() {
-  const d = await get('https://api.freelancehunt.com/v2/projects?filter%5Bskill_id%5D=124,43,96,99', { json: true });
-  return (d.data || []).map((p) => {
+  const [web, all] = await Promise.all([
+    get('https://api.freelancehunt.com/v2/projects?filter%5Bskill_id%5D=124,43,96,99', { json: true }),
+    get('https://api.freelancehunt.com/v2/projects', { json: true }).catch(() => ({ data: [] })),
+  ]);
+  const seen = new Set();
+  const list = [...(web.data || []), ...(all.data || [])].filter((p) => (seen.has(p.id) ? false : seen.add(p.id)));
+  return list.map((p) => {
     const a = p.attributes || {};
     const e = a.employer || {};
     const name = [e.first_name, e.last_name].filter(Boolean).join(' ') || e.login;
@@ -83,8 +89,15 @@ async function freelancehunt() {
 // Рубрики: 17 Website Design, 1595 Webflow, 482 Landing Pages, 247 PSD to HTML, 335 HTML, 1936 Figma
 async function freelancer() {
   const jobs = [17, 1595, 482, 247, 335, 1936].map((j) => `jobs[]=${j}`).join('&');
-  const d = await get(`https://www.freelancer.com/api/projects/0.1/projects/active/?${jobs}&sort_field=time_submitted&limit=40&compact=true&job_details=true&full_description=true`, { json: true });
-  const list = (d.result && d.result.projects) || [];
+  const base = 'https://www.freelancer.com/api/projects/0.1/projects/active/?sort_field=time_submitted&compact=true&job_details=true&full_description=true';
+  // Друга стрічка — пошук «webflow» по всіх рубриках
+  const [byJobs, byWord] = await Promise.all([
+    get(`${base}&${jobs}&limit=40`, { json: true }),
+    get(`${base}&query=webflow&limit=30`, { json: true }).catch(() => ({})),
+  ]);
+  const seen = new Set();
+  const list = [...((byJobs.result && byJobs.result.projects) || []), ...((byWord.result && byWord.result.projects) || [])]
+    .filter((p) => (seen.has(p.id) ? false : seen.add(p.id)));
   return list.map((p) => {
     const cur = (p.currency && p.currency.code) || 'USD';
     const b = p.budget || {};
@@ -138,6 +151,27 @@ async function djinni() {
   return rss('https://djinni.co/jobs/rss/', 'dj');
 }
 
+// DOU — вакансії за запитом «webflow»
+async function dou() {
+  return rss('https://jobs.dou.ua/vacancies/feeds/?search=webflow', 'dou');
+}
+
+// Jobicy — віддалені вакансії з тегом Webflow (лише ті, де шукають саме розробника чи дизайнера сайтів)
+async function jobicy() {
+  const d = await get('https://jobicy.com/api/v2/remote-jobs?tag=webflow&count=50', { json: true });
+  return (d.jobs || [])
+    .filter((j) => /webflow|web\s*(?:site|developer|designer)|website|front[\s-]?end|landing|no[\s-]?code/i.test(j.jobTitle || ''))
+    .map((j) => ({
+      key: `jobicy:${j.id}`,
+      title: `${oneLine(decode(j.jobTitle))}${j.companyName ? ` — ${oneLine(decode(j.companyName))}` : ''}`,
+      text: `${(j.jobType || []).join(', ')}${j.jobGeo ? ` · ${j.jobGeo}` : ''}\n${stripTags(decode(j.jobExcerpt || ''))}`,
+      url: j.url,
+      date: Date.parse(j.pubDate) || Date.now(),
+      budget: j.salaryMax ? budgetOf(j.salaryMin, j.salaryMax, j.salaryCurrency || 'USD') : null,
+      via: 'Відгук на сайті вакансії',
+    }));
+}
+
 // ---------- Публічний Telegram-канал (сторінка t.me/s/…) ----------
 async function telegramChannel(name) {
   const html = await get(`https://t.me/s/${encodeURIComponent(name)}`);
@@ -184,6 +218,8 @@ const BUILTIN = [
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'fl', name: 'Freelancer.com', every: 2, mode: 'recent', titleSites: true, fetch: freelancer },
   { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
+  { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
+  { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
 ];
 
 function hash(s) {

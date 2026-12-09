@@ -22,7 +22,7 @@
 
 | Тема | Приклади |
 |---|---|
-| 🟣 Webflow | webflow, вебфлоу |
+| 🔥 Webflow | webflow, вебфлоу, Relume, Finsweet, Client-First, Wized, *.webflow.io. Якщо замовник пише «WordPress, Webflow або подібне», позначка буде 🟣 «Webflow підходить» |
 | 🟢 Сайти під ключ і лендінги | «потрібен сайт для клініки», «розробка лендингу», «сайт під ключ», build a website, landing page |
 | 🔵 Верстка з Figma | «зверстати з Figma», «верстка лендингу по макету», Figma to Webflow/HTML, pixel perfect |
 
@@ -35,13 +35,15 @@
 
 | Джерело | Як часто | Що звідти береться |
 |---|---|---|
-| Freelancehunt | кожні 2 хв | рубрики HTML & CSS, веб-дизайн, створення сайтів, веб-програмування |
-| Freelancer.com | кожні 2 хв | Website Design, Webflow, Landing Pages, PSD to HTML, HTML, Figma |
+| Freelancehunt | кожні 2 хв | веб-рубрики + усі нові проєкти (щоб не пропустити Webflow в інших рубриках) |
+| Freelancer.com | кожні 2 хв | Website Design, Webflow, Landing Pages, PSD to HTML, HTML, Figma + пошук «webflow» по всіх рубриках |
 | Djinni | кожні 10 хв | лише вакансії з Webflow |
-| Telegram-канали | щохвилини | 10 публічних каналів із замовленнями (список і зміни — /sources) |
+| DOU | кожні 15 хв | вакансії за запитом «webflow» |
+| Jobicy | кожні 30 хв | віддалені вакансії з тегом Webflow (лише розробка й дизайн сайтів) |
+| Telegram-канали | щохвилини | 12 публічних каналів із замовленнями (список і зміни — /sources) |
 | Твої RSS | кожні 5 хв | наприклад, Google Alerts |
 
-Канали за замовчуванням (живі й відкриті станом на 08.12.2026): @seaofwork (збирає Freelancehunt, Weblancer, freelance.ua), @freelance_for_ukraine, @allgigs (зарубіжні замовлення), @designhunters, @designbirzha, @digitaltender, @FreeWorkFeed, @FrWork3, @freegolup, @tildajobs.
+Канали за замовчуванням (живі й відкриті станом на 08.12.2026): @seaofwork (збирає Freelancehunt, Weblancer, freelance.ua), @freelance_for_ukraine, @allgigs (зарубіжні замовлення), @designhunters, @designbirzha, @digitaltender, @FreeWorkFeed, @FrWork3, @freegolup, @tildajobs, @frontend_remote, @forfrontend.
 
 **Додати канал:** надішли боту посилання `t.me/канал`, `@канал` або перешли пост із каналу.
 **Google Alerts як «весь інтернет»:** на google.com/alerts створи сповіщення (наприклад, `"webflow developer" needed`), у налаштуваннях «Доставляти» вибери «RSS-стрічка», скопіюй посилання й надішли боту `/add посилання`.
@@ -50,7 +52,10 @@
 - **Групи-чати й закриті канали** — їх видно лише з акаунта. Бот читає тільки те, що відкривається без входу за адресою `t.me/s/канал`.
 - **Upwork** — прибрав RSS у 2024, відкритого API немає.
 - **Reddit, LinkedIn, X/Twitter** — блокують сервери або потребують платного API.
-- **PeoplePerHour** — показує серверам перевірку «чи ви не бот».
+- **PeoplePerHour, Workana, Work.ua** — показують серверам перевірку «чи ви не бот».
+- **LinkedIn** — після кількох запитів відповідає «забагато запитів».
+- **TGStat / Telemetr** (пошук по всьому Telegram) — закриті для серверів.
+- **Окремих живих Webflow-каналів у Telegram немає** (станом на 12.2026), тому бот шукає Webflow у загальних фриланс-каналах.
 
 ## Запуск (так само, як Memo)
 
