@@ -203,6 +203,7 @@ async function jobicy() {
   const d = await get('https://jobicy.com/api/v2/remote-jobs?tag=webflow&count=50', { json: true });
   return (d.jobs || [])
     .filter((j) => /webflow|web\s*(?:site|developer|designer)|website|front[\s-]?end|landing|no[\s-]?code/i.test(j.jobTitle || ''))
+    .filter((j) => { const t = (j.jobType || []).join(' '); return !/full/i.test(t) || /part|contract|freelance|temporary/i.test(t); }) // явний full-time — ні
     .map((j) => ({
       key: `jobicy:${j.id}`,
       title: `${oneLine(decode(j.jobTitle))}${j.companyName ? ` — ${oneLine(decode(j.companyName))}` : ''}`,
@@ -260,6 +261,9 @@ const BUILTIN = [
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'fua', name: 'freelance.ua', every: 3, mode: 'recent', fetch: freelanceUa },
   { id: 'robota', name: 'robota.ua (part-time і проєктна)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
+  { id: 'djinni', name: 'Djinni (вакансії)', every: 10, mode: 'recent', titleSites: true, roleCheck: true, fetch: djinni },
+  { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
+  { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
   { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: remotive },
 ];
 
