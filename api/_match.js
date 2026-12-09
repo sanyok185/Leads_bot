@@ -10,7 +10,17 @@ const CATS = {
   webflow: { label: '🔥 Webflow', title: 'Webflow' },
   sites: { label: '🟢 Сайт / лендінг', title: 'Сайти під ключ і лендінги' },
   layout: { label: '🔵 Верстка', title: 'Верстка з Figma' },
+  design: { label: '🎨 Веб-дизайн', title: 'Дизайн сайтів і лендінгів' },
 };
+
+// Дизайн саме сайтів: «веб-дизайнер», «дизайн лендингу», «web designer», «website design»
+const WEB_DESIGN = [
+  rx('веб[\\s-]?дизайн\\S*|web[\\s-]?design\\S*|вебдизайн\\S*'),
+  rx('дизайн\\S*\\s+(?:\\S+\\s+){0,2}?(?:сайт|лендинг|лендінг|landing|інтернет-магазин|интернет-магазин|односторінк|одностранич)'),
+  rx('дизайнер\\S*\\s+(?:\\S+\\s+){0,2}?(?:сайт|лендинг|лендінг|landing)'),
+  /\b(?:website|landing[\s-]?page|site)\s+(?:ui\s+)?(?:design|redesign|mockup)s?\b/i,
+  /\b(?:ui|ux\/ui|ui\/ux)\s+(?:designer\s+)?for\s+(?:a\s+|our\s+)?(?:website|landing)/i,
+];
 
 // Webflow і його екосистема: Relume, Finsweet, Client-First, Wized, сайти *.webflow.io
 const WEBFLOW = rx('webflow|web-flow|вебфлоу|вебфлов|веб-флоу|веб\\s+флоу|relume|finsweet|client[\\s-]?first|wized|\\.webflow\\.io');
@@ -46,18 +56,24 @@ const NOT_ORDER = rx([
   '#резюме', '#resume', '#cv(?![a-z])', '#ищу_?работу', '#шукаю_?роботу', '#ищу_?заказ', '#шукаю_?замовлен',
   '(?<![' + L + '])резюме(?![' + L + '])', 'шука(?:ю|ємо)\\s+(?:роботу|замовлен|клієнт|підробіт)', 'ищу\\s+(?:работу|заказ|клиент|подработ)',
   'возьму\\s+(?:заказ|проект|в\\s+работу)', 'візьму\\s+(?:замовлен|проєкт|в\\s+роботу)', 'беру\\s+(?:заказ|проект)',
-  'предлагаю\\s+(?:свои\\s+)?услуг', 'пропоную\\s+(?:свої\\s+)?послуг', '(?:мои|наши)\\s+услуги', '(?:мої|наші)\\s+послуги',
+  'предлагаю\\s+(?:свои\\s+)?услуг', 'пропоную\\s+(?:свої\\s+)?послуг', '(?:мои|наши)\\s+услуги\\s*:', '(?:мої|наші)\\s+послуги\\s*:',
   'шукаю\\s+(?:завдан|проєктн|проектн|проєкти|замовник)', 'ищу\\s+(?:задач|проектн|заказчик)',
   '(?:виконаю|зроблю|розроблю|створю|зверстаю|сделаю|разработаю|создам|сверстаю)\\s+(?:\\S+\\s+){0,3}?(?:сайт|лендинг|лендінг|дизайн|верстк|landing)',
   '(?:мої|мои|наші|наши)\\s+(?:роботи|работы|кейси|кейсы)', '(?:моє|мое|наше)\\s+портфол', 'звертайтесь|обращайтесь|замовляйте|заказывайте',
+  '(?:^|[.!?]\\s*|\\n)\\s*я\\s*[—–-]?\\s*[А-ЯЁІЇЄҐA-Z][\\p{L}]+,?\\s+(?:\\S+\\s+)?(?:графічн|графическ|веб|ui|ux|дизайнер|розробник|разработчик|верстальщик|web|designer|developer)',
+  'мої\\s+навички|мои\\s+навыки|my\\s+skills', 'с\\s+опытом\\s+работы\\s+(?:около|более|от)?\\s*\\d+\\s*(?:лет|год)', 'з\\s+досвідом\\s+(?:роботи\\s+)?(?:близько|понад|від)?\\s*\\d+\\s*(?:рок|років)',
   '(?:мы|ми)\\s*[—–-]?\\s*(?:команда|студия|студія|агентство|агенція|веб-студ)', 'выполняем|виконуємо|выполним|виконаємо',
   'вартість\\s+(?:обговорюється|від)', 'стоимость\\s+(?:обсуждается|от)', 'ціни?\\s+від', 'цены?\\s+от',
   '(?:^|\\s)(?:від|от)\\s+\\d[\\d\\s]*\\s*(?:грн|₴|\\$|usd|дол)',
   'for\\s+hire\\]', '\\[for\\s+hire', 'seeking\\s+work', 'available\\s+for\\s+(?:work|hire|new\\s+projects)', 'open\\s+to\\s+work', 'hire\\s+me(?![a-z])', 'i\\s+will\\s+(?:build|create|design|develop|make)',
 ].join('|'));
 
+// «Я UX/UI-дизайнер і Webflow-розробник…» без жодного «потрібно/шукаю/need» — резюме
+const SELF_INTRO = rx('(?:^|[.!?\\n]\\s*)(?:я|i\\s*\'?\\s*a?m(?:\\s+an?)?)\\s+(?:\\S+\\s+){0,3}?\\S*?(?:дизайнер\\S*|розробни\\S*|разработчи\\S*|верстальщи\\S*|designer|developer)');
+const NEED = rx('потрібн|потрібе|треба|шука|нужн|нужен|требует|ищу|ищем|need|looking\\s+for|hiring|вакансі|ваканси|замовлен|бюджет|budget');
+
 // Вакансії не за твоїм профілем (на початку заголовка в каналах-підбірках)
-const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|тестировщик|тестувальник|devops|data|motion|моушн|3d|иллюстратор|ілюстратор|illustrator)');
+const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|тестировщик|тестувальник|devops|data|motion|моушн|3d|иллюстратор|ілюстратор|illustrator)');
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Слово шукаємо з початку слова («москв» → «Москві», «Москва»); коротке (до 3 літер) — лише цілим словом («руб», «рф»)
@@ -94,12 +110,13 @@ function classify(text, cfg, only, opts = {}) {
   if (WEBFLOW.test(t)) cats.push('webflow');
   const siteText = opts.title != null ? opts.title : t;
   if (sitesMatch(siteText) || (opts.title != null && TITLE_SITES.test(opts.title))) cats.push('sites');
+  if (WEB_DESIGN.some((r) => r.test(siteText === t ? t : `${opts.title}\n${t.slice(0, 600)}`))) cats.push('design');
   if ((VERSTKA.test(t) && WEB_CTX.test(t) && !(PRINT.test(t) && !/сайт|html|лендинг|лендінг|landing|web|веб/i.test(t))) || LAYOUT.some((r) => r.test(t))) cats.push('layout');
   let word = null;
   for (const w of cfg.words || []) if (w && wordRx(w).test(t)) { word = w; break; }
   let found = cats.filter((c) => cfg.cats[c] !== false && (!only || only.includes(c)));
   if (!found.length && !word) return { cats: [], why: cats.length ? 'вимкнена тема' : 'не про сайти' };
-  if (NOT_ORDER.test(t)) return { cats: [], why: 'резюме/самореклама' };
+  if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return { cats: [], why: 'резюме/самореклама' };
   const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
   if (stop) return { cats: [], why: `стоп-слово «${stop}»` };
   return { cats: found, word };
@@ -157,6 +174,8 @@ function boilerplateOf(posts, channel) {
       const u = tgFromHref(h);
       if (u) seen.add(u.toLowerCase());
     }
+    // Цілі рядки теж: підпис каналу («Наші ресурси…», реклама) повторюється в кожному пості
+    for (const l of p.lines) if (l.text.length >= 8) seen.add(`line:${l.text.toLowerCase()}`);
     for (const s of seen) count.set(s, (count.get(s) || 0) + 1);
   }
   const limit = Math.max(3, Math.ceil(posts.length * 0.3));
@@ -184,7 +203,12 @@ function canonKeys(lead) {
 
 // ---------- Пост із Telegram → замовлення ----------
 // Пости-підбірки (багато рядків, у кожного своє посилання) розбираємо по рядках
-function leadsFromPost(post, src, cfg, ignore) {
+function leadsFromPost(post0, src, cfg, ignore) {
+  // Прибираємо підпис каналу: рядки, що повторюються в багатьох постах, і все після розділювача ➖➖➖ / ———
+  let lines0 = post0.lines.filter((l) => !(ignore && ignore.has(`line:${l.text.toLowerCase()}`)));
+  const cut = lines0.findIndex((l, i) => i > 2 && /^[➖—–\-_=•·]{5,}$/.test(l.text.replace(/\s/g, '')));
+  if (cut > 0) lines0 = lines0.slice(0, cut);
+  const post = { ...post0, lines: lines0 };
   const linkLines = post.lines.filter((l) => l.hrefs.some((h) => /^https?:/.test(h) && !tgFromHref(h)));
   const isDigest = linkLines.length >= 4;
   const text = post.lines.map((l) => l.text).join('\n');

@@ -4,14 +4,14 @@ const { BUILTIN, telegramChannel, rss, hash } = require('./_sources');
 const { CATS, boilerplateOf, leadsFromPost } = require('./_match');
 const { run, statusText } = require('./_run');
 
-const MAX_CHANNELS = 30;
+const MAX_CHANNELS = 40;
 const MAX_RSS = 10;
 
 const HELP = [
   'Я стежу за біржами й Telegram-каналами і щойно там з\'являється замовлення на сайт, надсилаю його сюди з описом і контактом.',
   '',
-  '<b>Що шукаю</b> (/topics): 🔥 Webflow · 🟢 сайти під ключ і лендінги · 🔵 верстка з Figma',
-  '<b>Де</b> (/sources): Freelancehunt, Freelancer.com, вакансії Djinni, DOU, Jobicy і публічні Telegram-канали',
+  '<b>Що шукаю</b> (/topics): 🔥 Webflow · 🟢 сайти під ключ і лендінги · 🔵 верстка з Figma · 🎨 веб-дизайн',
+  '<b>Де</b> (/sources): Freelancehunt, вакансії Djinni, DOU, Jobicy і публічні Telegram-канали',
   '',
   '➕ Додати канал: надішли посилання <i>t.me/канал</i>, <i>@канал</i> або перешли сюди будь-який пост із нього',
   '➕ Додати RSS (наприклад, Google Alerts): <code>/add https://…</code>',

@@ -85,39 +85,6 @@ async function freelancehunt() {
   });
 }
 
-// ---------- Freelancer.com (відкритий API) ----------
-// Рубрики: 17 Website Design, 1595 Webflow, 482 Landing Pages, 247 PSD to HTML, 335 HTML, 1936 Figma
-async function freelancer() {
-  const jobs = [17, 1595, 482, 247, 335, 1936].map((j) => `jobs[]=${j}`).join('&');
-  const base = 'https://www.freelancer.com/api/projects/0.1/projects/active/?sort_field=time_submitted&compact=true&job_details=true&full_description=true';
-  // Друга стрічка — пошук «webflow» по всіх рубриках
-  const [byJobs, byWord] = await Promise.all([
-    get(`${base}&${jobs}&limit=40`, { json: true }),
-    get(`${base}&query=webflow&limit=30`, { json: true }).catch(() => ({})),
-  ]);
-  const seen = new Set();
-  const list = [...((byJobs.result && byJobs.result.projects) || []), ...((byWord.result && byWord.result.projects) || [])]
-    .filter((p) => (seen.has(p.id) ? false : seen.add(p.id)));
-  return list.map((p) => {
-    const cur = (p.currency && p.currency.code) || 'USD';
-    const b = p.budget || {};
-    const hourly = p.type === 'hourly';
-    const budget = budgetOf(b.minimum, b.maximum, cur, p.currency && p.currency.exchange_rate);
-    if (budget && hourly) budget.text += ' / год';
-    return {
-      key: `fl:${p.id}`,
-      n: Number(p.id),
-      title: oneLine(p.title),
-      text: String(p.description || p.preview_description || '').trim(),
-      url: `https://www.freelancer.com/projects/${p.seo_url || p.id}`,
-      date: (p.time_submitted || 0) * 1000 || Date.now(),
-      budget: hourly && budget ? { ...budget, usd: null } : budget,
-      tags: (p.jobs || []).map((j) => j.name),
-      via: 'Відгук через Freelancer.com',
-    };
-  });
-}
-
 // ---------- RSS / Atom (Djinni, Google Alerts, будь-яка стрічка) ----------
 function tagText(block, name) {
   const m = block.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i'));
@@ -216,7 +183,6 @@ async function telegramChannel(name) {
 const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
-  { id: 'fl', name: 'Freelancer.com', every: 2, mode: 'recent', titleSites: true, fetch: freelancer },
   { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },

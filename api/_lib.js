@@ -85,10 +85,26 @@ const DEFAULT_CHANNELS = [
   'tildajobs',             // Tilda / замовлення
   'frontend_remote',       // Frontend Remote / Engineering Jobs (англ.)
   'forfrontend',           // Job for Frontend (14 тис. підписників)
+  // Дизайнерські канали — там часто шукають і дизайн сайту, і верстку чи Webflow
+  'Visionisland',          // Vision Island: вакансії для дизайнерів
+  'bbe_jobs',              // Точка входу: дизайн-вакансії
+  'designer_ru',           // ИЩУ_ДИЗАЙНЕРА (81 тис.)
+  'Vakansi_Rus',           // Creative Freelancer
+  'fordesigner',           // Job for Designers
+  'freelancetaverna',      // Фриланс Таверна
+  'design_vacancy',        // Вакансії для дизайнерів (37 тис.)
+  'designer_vacancies',    // Вакансії для дизайнерів (25 тис.)
+  'designer_work',         // Design WORK
+  'rabota_design',         // Шукаю дизайнера, фриланс
+  'rabotadesign',          // Робота для дизайнерів
+  'normrabota',            // Норм работа: діджитал-вакансії (144 тис.)
 ];
 // Канали, додані в оновленнях: з'являються в списку один раз, навіть якщо налаштування вже збережені
-const ADDED_CHANNELS = { 2: ['frontend_remote', 'forfrontend'] };
-const CFG_VERSION = 2;
+const ADDED_CHANNELS = {
+  2: ['frontend_remote', 'forfrontend'],
+  3: ['Visionisland', 'bbe_jobs', 'designer_ru', 'Vakansi_Rus', 'fordesigner', 'freelancetaverna', 'design_vacancy', 'designer_vacancies', 'designer_work', 'rabota_design', 'rabotadesign', 'normrabota'],
+};
+const CFG_VERSION = 3;
 
 // Стоп-слова: замовлення з ними не надсилаються (за замовчуванням відсіює ринок рф). Змінюється командою /stop.
 const DEFAULT_STOP = [
@@ -99,8 +115,8 @@ const DEFAULT_STOP = [
 const DEFAULT_CFG = {
   owner: null,
   paused: false,
-  cats: { webflow: true, sites: true, layout: true },
-  off: [],                 // вимкнені вбудовані джерела: fh, fl, djinni
+  cats: { webflow: true, sites: true, layout: true, design: true },
+  off: [],                 // вимкнені вбудовані джерела: fh, djinni, dou, jobicy
   channels: DEFAULT_CHANNELS,
   rss: [],                 // свої RSS-стрічки (наприклад, Google Alerts)
   words: [],               // свої ключові слова
