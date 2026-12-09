@@ -20,6 +20,7 @@ const HELP = [
   '⭐ <code>/word framer</code> — шукати ще й за своїм словом (повторно — прибрати)',
   '🚫 <code>/stop слово</code> — не надсилати замовлення з цим словом; /stop — список',
   '💰 <code>/budget 100</code> — не надсилати з бюджетом менше $100 (0 — вимкнути)',
+  '🕒 <code>/age 24</code> — лише замовлення, свіжіші за 24 години (за замовчуванням)',
   '',
   '/status — що з джерелами · /check — перевірити зараз · /pause · /resume',
   '🙈 під замовленням — прибрати його з чату',
@@ -211,6 +212,14 @@ async function onMessage(msg) {
       cfg.minBudget = n;
       await saveCfg(cfg);
       return send(chatId, n ? `💰 Не надсилатиму замовлення з бюджетом менше $${n}.` : '💰 Обмеження за бюджетом вимкнено.');
+    }
+
+    case '/age': {
+      if (!arg) return send(chatId, `🕒 Надсилаю лише замовлення, опубліковані не раніше ніж ${cfg.maxAgeH} год тому.\nЗмінити: <code>/age 12</code> (від 1 до 168 годин).`);
+      const h = Math.min(168, Math.max(1, Math.round(Number(arg.replace(/[^\d.]/g, '')) || 24)));
+      cfg.maxAgeH = h;
+      await saveCfg(cfg);
+      return send(chatId, `🕒 Тепер надсилаю лише замовлення, свіжіші за ${h} год.`);
     }
 
     case '/pause':

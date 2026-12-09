@@ -70,6 +70,10 @@ async function run({ dry = false, force = false, only = null } = {}) {
         if (seeding) newItems = newItems.filter((x) => now - x.date < DAY);
       }
 
+      // Лише свіжі: старші за cfg.maxAgeH годин не надсилаємо (дата публікації з джерела)
+      const maxAge = (Number(cfg.maxAgeH) || 24) * 3600e3;
+      newItems = newItems.filter((x) => !x.date || now - x.date <= maxAge);
+
       // Записи → замовлення
       let leads = [];
       if (src.telegram) {
@@ -119,7 +123,8 @@ async function run({ dry = false, force = false, only = null } = {}) {
         const raw = await pipeline([['LRANGE', K.queue, '0', '-1'], ['DEL', K.queue]]);
         queue = (raw[0] || []).map((s) => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
       }
-      const toSend = [...queue, ...all];
+      const maxAgeMs = (Number(cfg.maxAgeH) || 24) * 3600e3;
+      const toSend = [...queue.filter((l) => !l.date || now - l.date <= maxAgeMs), ...all];
       let i = 0;
       for (; i < toSend.length && i < SEND_PER_RUN; i++) {
         const l = toSend[i];

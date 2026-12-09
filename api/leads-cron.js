@@ -13,6 +13,7 @@ const COMMANDS = [
   { command: 'word', description: 'Своє ключове слово' },
   { command: 'stop', description: 'Стоп-слова' },
   { command: 'budget', description: 'Мінімальний бюджет у $' },
+  { command: 'age', description: 'Наскільки свіжі (годин)' },
   { command: 'check', description: 'Перевірити зараз' },
   { command: 'pause', description: 'Пауза' },
   { command: 'resume', description: 'Продовжити' },
