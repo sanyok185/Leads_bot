@@ -1,0 +1,209 @@
+// Джерела замовлень. Кожне повертає список однакових за формою записів:
+// { key, n?, title, text, url, date, budget?, who?, tags?, links?, lines? }
+//   key — унікальний ключ, n — наростаючий номер (для джерел, де нові мають більший номер)
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const TIMEOUT_MS = 10000;
+
+async function get(url, { json = false, headers = {} } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const r = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': UA, 'Accept-Language': 'uk,en;q=0.8', ...headers },
+      redirect: 'follow',
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return json ? r.json() : r.text();
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'не відповідає (таймаут)' : e.message);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- Текст з HTML ----------
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', laquo: '«', raquo: '»', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', bull: '•' };
+function decode(s) {
+  return String(s || '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&([a-z]+);/gi, (m, n) => (ENT[n.toLowerCase()] != null ? ENT[n.toLowerCase()] : m));
+}
+function stripTags(html) {
+  return decode(String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h\d|tr)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
+    .replace(/<[^>]+>/g, ''))
+    .replace(/[ \t ]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+// ---------- Курси для порівняння бюджету (приблизні) ----------
+const RATES = { USD: 1, EUR: 1.1, GBP: 1.3, UAH: 0.024, PLN: 0.27, INR: 0.012, AUD: 0.66, CAD: 0.72, NZD: 0.6, SGD: 0.75, HKD: 0.13, CHF: 1.15, SEK: 0.1, NOK: 0.1, DKK: 0.15, CZK: 0.045, RUB: 0.011 };
+const money = (n) => Math.round(n).toLocaleString('uk-UA').replace(/ /g, ' ');
+function budgetOf(min, max, cur, rate) {
+  const lo = Number(min) || 0, hi = Number(max) || lo;
+  if (!hi) return null;
+  const r = rate || RATES[cur] || null;
+  const text = lo && lo !== hi ? `${money(lo)}–${money(hi)} ${cur}` : `${money(hi)} ${cur}`;
+  return { text, usd: r ? hi * r : null };
+}
+
+// ---------- Freelancehunt (відкритий API, без ключа) ----------
+// Рубрики: 124 HTML & CSS, 43 Веб-дизайн, 96 Створення сайтів, 99 Веб-програмування
+async function freelancehunt() {
+  const d = await get('https://api.freelancehunt.com/v2/projects?filter%5Bskill_id%5D=124,43,96,99', { json: true });
+  return (d.data || []).map((p) => {
+    const a = p.attributes || {};
+    const e = a.employer || {};
+    const name = [e.first_name, e.last_name].filter(Boolean).join(' ') || e.login;
+    const who = name ? `${name}${e.completed_projects ? ` · завершених проєктів: ${e.completed_projects}` : ' · новий замовник'}` : null;
+    return {
+      key: `fh:${p.id}`,
+      n: Number(p.id),
+      title: oneLine(a.name),
+      text: a.description_html ? stripTags(a.description_html) : String(a.description || '').trim(),
+      url: (p.links && p.links.self && p.links.self.web) || `https://freelancehunt.com/project/${p.id}.html`,
+      date: Date.parse(a.published_at) || Date.now(),
+      budget: a.budget ? budgetOf(a.budget.amount, a.budget.amount, a.budget.currency) : null,
+      who,
+      tags: [...(a.skills || []).map((s) => s.name), ...(a.tags || []).map((t) => t.name)],
+      via: 'Відгук через Freelancehunt',
+    };
+  });
+}
+
+// ---------- Freelancer.com (відкритий API) ----------
+// Рубрики: 17 Website Design, 1595 Webflow, 482 Landing Pages, 247 PSD to HTML, 335 HTML, 1936 Figma
+async function freelancer() {
+  const jobs = [17, 1595, 482, 247, 335, 1936].map((j) => `jobs[]=${j}`).join('&');
+  const d = await get(`https://www.freelancer.com/api/projects/0.1/projects/active/?${jobs}&sort_field=time_submitted&limit=40&compact=true&job_details=true&full_description=true`, { json: true });
+  const list = (d.result && d.result.projects) || [];
+  return list.map((p) => {
+    const cur = (p.currency && p.currency.code) || 'USD';
+    const b = p.budget || {};
+    const hourly = p.type === 'hourly';
+    const budget = budgetOf(b.minimum, b.maximum, cur, p.currency && p.currency.exchange_rate);
+    if (budget && hourly) budget.text += ' / год';
+    return {
+      key: `fl:${p.id}`,
+      n: Number(p.id),
+      title: oneLine(p.title),
+      text: String(p.description || p.preview_description || '').trim(),
+      url: `https://www.freelancer.com/projects/${p.seo_url || p.id}`,
+      date: (p.time_submitted || 0) * 1000 || Date.now(),
+      budget: hourly && budget ? { ...budget, usd: null } : budget,
+      tags: (p.jobs || []).map((j) => j.name),
+      via: 'Відгук через Freelancer.com',
+    };
+  });
+}
+
+// ---------- RSS / Atom (Djinni, Google Alerts, будь-яка стрічка) ----------
+function tagText(block, name) {
+  const m = block.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i'));
+  if (!m) return '';
+  return m[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, '$1');
+}
+function unGoogle(url) {
+  const m = String(url).match(/[?&]url=([^&]+)/);
+  return /google\.[a-z.]+\/url/.test(url) && m ? decodeURIComponent(m[1]) : url;
+}
+async function rss(url, prefix) {
+  const xml = await get(url, { headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } });
+  const blocks = xml.match(/<item\b[\s\S]*?<\/item>|<entry\b[\s\S]*?<\/entry>/gi) || [];
+  if (!blocks.length && !/<(rss|feed|rdf)/i.test(xml)) throw new Error('це не RSS-стрічка');
+  return blocks.map((b) => {
+    let link = stripTags(tagText(b, 'link'));
+    if (!link) {
+      const m = b.match(/<link\b[^>]*href="([^"]+)"/i);
+      link = m ? decode(m[1]) : '';
+    }
+    link = unGoogle(decode(link));
+    const guid = stripTags(tagText(b, 'guid')) || stripTags(tagText(b, 'id')) || link;
+    const title = oneLine(stripTags(stripTags(tagText(b, 'title'))));
+    const body = stripTags(decode(tagText(b, 'description') || tagText(b, 'content') || tagText(b, 'summary') || tagText(b, 'content:encoded')));
+    const date = Date.parse(stripTags(tagText(b, 'pubDate') || tagText(b, 'updated') || tagText(b, 'published'))) || Date.now();
+    return { key: `${prefix}:${guid}`.slice(0, 300), title, text: body, url: link, date };
+  });
+}
+
+async function djinni() {
+  return rss('https://djinni.co/jobs/rss/', 'dj');
+}
+
+// ---------- Публічний Telegram-канал (сторінка t.me/s/…) ----------
+async function telegramChannel(name) {
+  const html = await get(`https://t.me/s/${encodeURIComponent(name)}`);
+  if (!/tgme_widget_message_wrap/.test(html)) {
+    if (/tgme_page_title/.test(html)) throw new Error('канал закритий для перегляду без входу або це не канал');
+    throw new Error('канал не знайдено');
+  }
+  const title = decode((html.match(/<meta property="og:title" content="([^"]*)"/) || [])[1] || name);
+  const parts = html.split('<div class="tgme_widget_message_wrap').slice(1);
+  const posts = [];
+  for (const part of parts) {
+    const pm = part.match(/data-post="([^"/]+)\/(\d+)"/);
+    if (!pm) continue;
+    const tm = part.match(/<div class="tgme_widget_message_text js-message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+    if (!tm) continue; // лише фото/відео без тексту
+    const dm = part.match(/<time datetime="([^"]+)"/);
+    const am = part.match(/class="tgme_widget_message_from_author[^"]*"[^>]*>([\s\S]*?)<\/(?:span|a)>/);
+    const lines = tm[1]
+      .split(/<br\s*\/?>/i)
+      .map((l) => ({
+        text: oneLine(stripTags(l)),
+        hrefs: [...l.matchAll(/<a\b[^>]*href="([^"]+)"/gi)].map((m) => decode(m[1])),
+      }))
+      .filter((l) => l.text || l.hrefs.length);
+    posts.push({
+      key: `tg:${name.toLowerCase()}/${pm[2]}`,
+      n: Number(pm[2]),
+      channel: pm[1],
+      channelTitle: title,
+      url: `https://t.me/${pm[1]}/${pm[2]}`,
+      date: dm ? Date.parse(dm[1]) : Date.now(),
+      author: am ? oneLine(stripTags(am[1])) : null,
+      lines,
+    });
+  }
+  return posts;
+}
+
+// ---------- Перелік джерел ----------
+// every — як часто перевіряти (хвилин)
+// mode: cursor — нові пости мають більший номер (Telegram); recent — пам'ятаємо ключі вже бачених (біржі можуть публікувати не по порядку)
+const BUILTIN = [
+// titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
+  { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
+  { id: 'fl', name: 'Freelancer.com', every: 2, mode: 'recent', titleSites: true, fetch: freelancer },
+  { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
+];
+
+function hash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+function sourcesFor(cfg) {
+  const list = BUILTIN.filter((s) => !cfg.off.includes(s.id));
+  for (const ch of cfg.channels) {
+    list.push({ id: `tg:${ch.toLowerCase()}`, name: `@${ch}`, every: 1, mode: 'cursor', telegram: true, fetch: () => telegramChannel(ch) });
+  }
+  for (const url of cfg.rss) {
+    const id = `rss:${hash(url)}`;
+    let host = url;
+    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { /* лишаємо як є */ }
+    list.push({ id, name: `RSS ${host}`, every: 5, mode: 'recent', fetch: () => rss(url, id) });
+  }
+  return list;
+}
+
+module.exports = { BUILTIN, sourcesFor, telegramChannel, rss, get, stripTags, decode, oneLine, hash, RATES };

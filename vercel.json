@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/leads-cron.js": { "maxDuration": 60 },
+    "api/leads-bot.js": { "maxDuration": 60 }
+  }
+}
