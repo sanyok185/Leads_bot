@@ -75,6 +75,16 @@ const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;');
 const DEFAULT_CHANNELS = [
   'seaofwork',             // Море роботи на фрилансі: Freelancehunt, Weblancer, freelance.ua (UA)
   'freelance_for_ukraine', // Український Freelance (UA)
+  'DesJobUa',              // DezJob: робота для UX, UI, Web та Graph дизайнерів
+  'cresume',               // Крезюме: вакансії в креативних індустріях
+  'freelance_work_Ukraine',// Фріланс IT/Design/Marketing
+  'digital_masons',        // Digital masons: діджитал-вакансії
+  'prjctr',                // Projector: дизайн, маркетинг, продакт
+  'happymonday',           // Happy Monday: креативні індустрії
+  'bazuwork',              // Базу збирає вакансії
+  'lobbyx',                // Lobby X
+  'freelancerinua',        // Фрілансер UA
+  'freelance_in_ukraine',  // Фріланс в Україні
 ];
 // Канали, додані в оновленнях: з'являються в списку один раз, навіть якщо налаштування вже збережені
 const ADDED_CHANNELS = {
@@ -87,7 +97,8 @@ const REMOVED_CHANNELS = {
     'frontend_remote', 'forfrontend', 'Visionisland', 'bbe_jobs', 'designer_ru', 'Vakansi_Rus', 'fordesigner',
     'freelancetaverna', 'design_vacancy', 'designer_vacancies', 'designer_work', 'rabota_design', 'rabotadesign', 'normrabota'],
 };
-const CFG_VERSION = 4;
+ADDED_CHANNELS[5] = ['DesJobUa', 'cresume', 'freelance_work_Ukraine', 'digital_masons', 'prjctr', 'happymonday', 'bazuwork', 'lobbyx', 'freelancerinua', 'freelance_in_ukraine'];
+const CFG_VERSION = 5;
 
 // Стоп-слова: замовлення з ними не надсилаються (за замовчуванням відсіює ринок рф). Змінюється командою /stop.
 const DEFAULT_STOP = [
