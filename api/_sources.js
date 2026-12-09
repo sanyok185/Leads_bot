@@ -118,6 +118,30 @@ async function djinni() {
   return rss('https://djinni.co/jobs/rss/', 'dj');
 }
 
+// robota.ua — відкритий API пошуку вакансій
+async function robotaUa() {
+  const words = ['webflow', 'веб-дизайнер', 'web designer', 'верстальник', 'розробник сайтів', 'створення сайтів'];
+  const res = await Promise.all(words.map((w) => get(`https://api.robota.ua/vacancy/search?keyWords=${encodeURIComponent(w)}&count=20`, { json: true }).catch(() => ({ documents: [] }))));
+  const seen = new Set();
+  const out = [];
+  for (const d of res) for (const v of d.documents || []) {
+    if (seen.has(v.id)) continue;
+    seen.add(v.id);
+    const pay = v.salaryFrom || v.salaryTo ? budgetOf(v.salaryFrom, v.salaryTo || v.salaryFrom, 'UAH') : v.salary ? budgetOf(v.salary, v.salary, 'UAH') : null;
+    if (pay) pay.text += ' / міс';
+    out.push({
+      key: `robota:${v.id}`,
+      title: `${oneLine(v.name)}${v.companyName ? ` — ${oneLine(v.companyName)}` : ''}`,
+      text: `${[v.cityName, v.dateTxt].filter(Boolean).join(' · ')}\n${stripTags(decode(v.shortDescription || ''))}`,
+      url: `https://robota.ua/company${v.notebookId}/vacancy${v.id}`,
+      date: Date.parse(v.date) || Date.now(),
+      budget: pay ? { ...pay, usd: null } : null,
+      via: 'Відгук на robota.ua',
+    });
+  }
+  return out;
+}
+
 // DOU — вакансії за запитом «webflow»
 async function dou() {
   return rss('https://jobs.dou.ua/vacancies/feeds/?search=webflow', 'dou');
@@ -184,6 +208,7 @@ const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
+  { id: 'robota', name: 'robota.ua (вакансії)', every: 15, mode: 'recent', fetch: robotaUa },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
 ];
