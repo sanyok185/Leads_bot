@@ -193,6 +193,41 @@ async function remotive() {
   return out;
 }
 
+// Himalayas — віддалені вакансії з типом зайнятості; явний Full Time відкидаємо
+async function himalayas() {
+  const words = ['webflow', 'figma to webflow', 'landing page developer', 'website developer', 'web developer contract'];
+  const res = await Promise.all(words.map((w) => get(`https://himalayas.app/jobs/api/search?q=${encodeURIComponent(w)}`, { json: true }).catch(() => ({ jobs: [] }))));
+  const seen = new Set();
+  const out = [];
+  for (const d of res) for (const j of d.jobs || []) {
+    const id = j.guid || j.applicationLink;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    if (/full/i.test(j.employmentType || '')) continue;
+    const type = { Contractor: 'контракт', 'Part Time': 'part-time', Temporary: 'тимчасово', Intern: 'стажування' }[j.employmentType] || j.employmentType || '';
+    const pay = j.maxSalary ? budgetOf(j.minSalary, j.maxSalary, j.currency || 'USD') : null;
+    if (pay && j.salaryPeriod) pay.text += ` / ${j.salaryPeriod}`;
+    out.push({
+      key: `him:${id}`,
+      title: `${oneLine(decode(j.title))}${j.companyName ? ` — ${oneLine(decode(j.companyName))}` : ''}`,
+      text: `${[type, (j.locationRestrictions || []).join(', ')].filter(Boolean).join(' · ')}\n${stripTags(j.excerpt || j.description || '').slice(0, 2000)}`,
+      url: j.applicationLink,
+      date: (Number(j.pubDate) || 0) * 1000 || Date.now(),
+      budget: pay && j.salaryPeriod && !/year/i.test(j.salaryPeriod) ? { ...pay, usd: null } : null,
+      via: 'Відгук на Himalayas',
+    });
+  }
+  return out;
+}
+
+// We Work Remotely — розділи frontend і дизайн
+async function weWorkRemotely() {
+  const cats = ['remote-front-end-programming-jobs', 'remote-design-jobs'];
+  const lists = await Promise.all(cats.map((c) => rss(`https://weworkremotely.com/categories/${c}.rss`, 'wwr').catch(() => [])));
+  const seen = new Set();
+  return lists.flat().filter((x) => (seen.has(x.key) ? false : seen.add(x.key))).map((x) => ({ ...x, via: 'Відгук на We Work Remotely' }));
+}
+
 // DOU — вакансії за запитом «webflow»
 async function dou() {
   return rss('https://jobs.dou.ua/vacancies/feeds/?search=webflow', 'dou');
@@ -264,6 +299,7 @@ const BUILTIN = [
   { id: 'djinni', name: 'Djinni (вакансії)', every: 10, mode: 'recent', titleSites: true, roleCheck: true, fetch: djinni },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
+  { id: 'himalayas', name: 'Himalayas (контракт, part-time)', every: 20, mode: 'recent', titleSites: true, roleCheck: true, fetch: himalayas },
   { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: remotive },
 ];
 
