@@ -228,6 +228,32 @@ async function weWorkRemotely() {
   return lists.flat().filter((x) => (seen.has(x.key) ? false : seen.add(x.key))).map((x) => ({ ...x, via: 'Відгук на We Work Remotely' }));
 }
 
+// Happy Monday — пошук на сайті happymonday.ua (картки вакансій зі сторінки)
+async function happyMonday() {
+  const words = ['webflow', 'лендінг', 'верстальник', 'frontend', 'розробник сайтів', 'web developer'];
+  const pages = await Promise.all(words.map((w) => get(`https://happymonday.ua/jobs-search?search=${encodeURIComponent(w)}`).catch(() => '')));
+  const seen = new Set();
+  const out = [];
+  for (const html of pages) {
+    for (const card of html.split(/<div class="job_card[ "]/).slice(1)) {
+      const t = card.match(/href="\/jobs\/(\d+)[^"]*">([^<]+)<\/a>/);
+      if (!t || seen.has(t[1])) continue;
+      seen.add(t[1]);
+      const co = card.match(/job_card_company"[^>]*>\s*<span>([\s\S]*?)<\/span>/);
+      const plates = [...card.matchAll(/class="job_plate[^"]*">([\s\S]*?)<\/span>/g)].map((m) => oneLine(stripTags(m[1]))).filter((x) => x && !/Останнє оновлення/.test(x));
+      out.push({
+        key: `hm:${t[1]}`,
+        title: `${oneLine(decode(t[2]))}`,
+        text: [co ? `Компанія: ${oneLine(stripTags(co[1]))}` : '', plates.join(' · ')].filter(Boolean).join('\n'),
+        url: `https://happymonday.ua/jobs/${t[1]}`,
+        date: Date.now(), // точної дати в картці немає — нове бачимо за номером, якого ще не було
+        via: 'Відгук на Happy Monday',
+      });
+    }
+  }
+  return out;
+}
+
 // DOU — вакансії за запитом «webflow»
 async function dou() {
   return rss('https://jobs.dou.ua/vacancies/feeds/?search=webflow', 'dou');
@@ -300,6 +326,7 @@ const BUILTIN = [
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
   { id: 'himalayas', name: 'Himalayas (контракт, part-time)', every: 20, mode: 'recent', titleSites: true, roleCheck: true, fetch: himalayas },
+  { id: 'happymonday', name: 'Happy Monday (сайт)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: happyMonday },
   { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: remotive },
 ];
 
