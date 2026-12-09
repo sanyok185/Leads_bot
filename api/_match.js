@@ -103,8 +103,12 @@ function webflowStrength(title, text) {
 
 // Повертає { cats: [...], word?: '...' } або причину, чому не підходить.
 // opts.title — якщо задано, «сайт під ключ» шукаємо лише в ньому (для бірж)
+// Заголовок про рекламу, SEO, SMM, тексти, відео, логотип — не про створення сайту
+const TITLE_OFF = rx('реклам|(?<![\\p{L}])ads(?![\\p{L}])|таргет|smm|(?<![\\p{L}])seo|сео|маркет|продвиж|просуван|контекстн|ppc|копірайт|копирайт|текст|стат(?:ей|ті|ьи|тю)|відео|видео|монтаж|логотип|logo|банер|баннер|креатив|reels|рилс|наповн|наполн|лідогенер|лидогенер');
+
 function classify(text, cfg, only, opts = {}) {
-  const t = String(text || '');
+  // Посилання не враховуємо: у них трапляються «.html», назви інших проєктів тощо
+  const t = String(text || '').replace(/https?:\/\/\S+/g, ' ');
   const cats = [];
   if (WEBFLOW.test(t)) cats.push('webflow');
   const siteText = opts.title != null ? opts.title : t;
@@ -216,7 +220,7 @@ function leadsFromPost(post0, src, cfg, ignore) {
     const out = [];
     post.lines.forEach((l, i) => {
       const href = l.hrefs.find((h) => /^https?:/.test(h) && !tgFromHref(h));
-      if (!href || l.text.length < 12 || OTHER_ROLE.test(l.text)) return;
+      if (!href || l.text.length < 12 || OTHER_ROLE.test(l.text) || titleOff(l.text)) return;
       const c = classify(l.text, cfg, src.only);
       if (!c.cats.length && !c.word) return;
       out.push({
@@ -239,6 +243,7 @@ function leadsFromPost(post0, src, cfg, ignore) {
   if (ti < 0) ti = 0;
   const title = (lines[ti] || '').replace(/^[^\p{L}\d]+/u, '').slice(0, 200);
   if (OTHER_ROLE.test(title) && !c.cats.includes('webflow')) return [];
+  if (titleOff(title)) return [];
   return [{
     ...base, key: post.key, cats: c.cats, word: c.word, title, wf: c.cats.includes('webflow') ? webflowStrength(title, text) : null,
     text: lines.filter((_, i) => i !== ti).join('\n'), url: post.url, contacts,
@@ -249,7 +254,12 @@ function leadsFromPost(post0, src, cfg, ignore) {
 const GREETING = rx('^[^\\p{L}]*(?:здравствуйте|привет(?:ствую)?|добр(?:ый|ий|ого)\\s+(?:день|вечер|вечір|дня|ранку|утро|времени\\s+суток)|вітаю|привіт|hello|hi|hey|всем\\s+привет|всім\\s+привіт|коллеги|колеги)[^\\p{L}]*(?:всем|всім|everyone|all)?[^\\p{L}]*$');
 
 // Звичайне джерело (біржа, RSS) → замовлення
+function titleOff(title) {
+  return TITLE_OFF.test(title || '') && !WEBFLOW.test(title) && !sitesMatch(title) && !TITLE_SITES.test(title) && !VERSTKA.test(title);
+}
+
 function leadFromItem(item, src, cfg) {
+  if (titleOff(item.title)) return null;
   if (src.roleCheck && OTHER_ROLE.test(item.title) && !WEBFLOW.test(item.title)) return null;
   const c = classify(`${item.title}\n${item.text}`, cfg, src.only, src.titleSites ? { title: item.title } : {});
   // Рубрика біржі прямо каже «сайт під ключ» / «верстка» — довіряємо їй (якщо це не резюме і не стоп-слово)
