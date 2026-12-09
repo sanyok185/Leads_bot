@@ -75,36 +75,19 @@ const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;');
 const DEFAULT_CHANNELS = [
   'seaofwork',             // Море роботи на фрилансі: Freelancehunt, Weblancer, freelance.ua (UA)
   'freelance_for_ukraine', // Український Freelance (UA)
-  'allgigs',               // Mellow: зарубіжні фриланс-замовлення
-  'designhunters',         // Design Hunters
-  'designbirzha',          // Дизайн-біржа
-  'digitaltender',         // DIGITAL Tender / freelance
-  'FreeWorkFeed',          // FreeWorkFeed
-  'FrWork3',               // Фриланс, віддалена робота
-  'freegolup',             // Голубь на Фрилансе
-  'tildajobs',             // Tilda / замовлення
-  'frontend_remote',       // Frontend Remote / Engineering Jobs (англ.)
-  'forfrontend',           // Job for Frontend (14 тис. підписників)
-  // Дизайнерські канали — там часто шукають і дизайн сайту, і верстку чи Webflow
-  'Visionisland',          // Vision Island: вакансії для дизайнерів
-  'bbe_jobs',              // Точка входу: дизайн-вакансії
-  'designer_ru',           // ИЩУ_ДИЗАЙНЕРА (81 тис.)
-  'Vakansi_Rus',           // Creative Freelancer
-  'fordesigner',           // Job for Designers
-  'freelancetaverna',      // Фриланс Таверна
-  'design_vacancy',        // Вакансії для дизайнерів (37 тис.)
-  'designer_vacancies',    // Вакансії для дизайнерів (25 тис.)
-  'designer_work',         // Design WORK
-  'rabota_design',         // Шукаю дизайнера, фриланс
-  'rabotadesign',          // Робота для дизайнерів
-  'normrabota',            // Норм работа: діджитал-вакансії (144 тис.)
 ];
 // Канали, додані в оновленнях: з'являються в списку один раз, навіть якщо налаштування вже збережені
 const ADDED_CHANNELS = {
   2: ['frontend_remote', 'forfrontend'],
   3: ['Visionisland', 'bbe_jobs', 'designer_ru', 'Vakansi_Rus', 'fordesigner', 'freelancetaverna', 'design_vacancy', 'designer_vacancies', 'designer_work', 'rabota_design', 'rabotadesign', 'normrabota'],
 };
-const CFG_VERSION = 3;
+// Канали, прибрані в оновленнях (російськомовні): зникають і з уже збережених налаштувань
+const REMOVED_CHANNELS = {
+  4: ['allgigs', 'designhunters', 'designbirzha', 'digitaltender', 'FreeWorkFeed', 'FrWork3', 'freegolup', 'tildajobs',
+    'frontend_remote', 'forfrontend', 'Visionisland', 'bbe_jobs', 'designer_ru', 'Vakansi_Rus', 'fordesigner',
+    'freelancetaverna', 'design_vacancy', 'designer_vacancies', 'designer_work', 'rabota_design', 'rabotadesign', 'normrabota'],
+};
+const CFG_VERSION = 4;
 
 // Стоп-слова: замовлення з ними не надсилаються (за замовчуванням відсіює ринок рф). Змінюється командою /stop.
 const DEFAULT_STOP = [
@@ -133,6 +116,8 @@ function normCfg(c) {
   if (c && (c.v || 1) < CFG_VERSION) {
     for (let v = (c.v || 1) + 1; v <= CFG_VERSION; v++) {
       for (const ch of ADDED_CHANNELS[v] || []) if (!cfg.channels.some((x) => x.toLowerCase() === ch.toLowerCase())) cfg.channels.push(ch);
+      const gone = new Set((REMOVED_CHANNELS[v] || []).map((x) => x.toLowerCase()));
+      cfg.channels = cfg.channels.filter((x) => !gone.has(x.toLowerCase()));
     }
   }
   cfg.v = CFG_VERSION;

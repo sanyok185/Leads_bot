@@ -40,11 +40,10 @@
 | Djinni | кожні 10 хв | лише вакансії з Webflow |
 | DOU | кожні 15 хв | вакансії за запитом «webflow» |
 | Jobicy | кожні 30 хв | віддалені вакансії з тегом Webflow (лише розробка й дизайн сайтів) |
-| Telegram-канали | щохвилини | 24 публічні канали: фриланс-замовлення і дизайнерські із замовленнями (список і зміни — /sources) |
+| Telegram-канали | щохвилини | українські публічні канали із замовленнями (список і зміни — /sources) |
 | Твої RSS | кожні 5 хв | наприклад, Google Alerts |
 
-Канали за замовчуванням (живі й відкриті станом на 08.12.2026): @seaofwork (збирає Freelancehunt, Weblancer, freelance.ua), @freelance_for_ukraine, @allgigs (зарубіжні замовлення), @designhunters, @designbirzha, @digitaltender, @FreeWorkFeed, @FrWork3, @freegolup, @tildajobs, @frontend_remote, @forfrontend.
-Дизайнерські: @Visionisland, @bbe_jobs, @designer_ru, @Vakansi_Rus, @fordesigner, @freelancetaverna, @design_vacancy, @designer_vacancies, @designer_work, @rabota_design, @rabotadesign, @normrabota.
+Канали за замовчуванням — лише українські: @seaofwork (збирає Freelancehunt, Weblancer, freelance.ua) і @freelance_for_ukraine. Російськомовні канали прибрані.
 
 **Додати канал:** надішли боту посилання `t.me/канал`, `@канал` або перешли пост із каналу.
 **Google Alerts як «весь інтернет»:** на google.com/alerts створи сповіщення (наприклад, `"webflow developer" needed`), у налаштуваннях «Доставляти» вибери «RSS-стрічка», скопіюй посилання й надішли боту `/add посилання`.
