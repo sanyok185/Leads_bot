@@ -145,9 +145,12 @@ async function freelanceUa() {
 }
 
 // robota.ua — відкритий API пошуку вакансій
+// Лише неповна зайнятість (scheduleId=2) і проєктна робота (5) — повний день не цікавить
 async function robotaUa() {
-  const words = ['webflow', 'верстальник', 'розробник сайтів', 'створення сайтів', 'frontend розробник', 'html css'];
-  const res = await Promise.all(words.map((w) => get(`https://api.robota.ua/vacancy/search?keyWords=${encodeURIComponent(w)}&count=20`, { json: true }).catch(() => ({ documents: [] }))));
+  const words = ['webflow', 'сайт', 'верстальник', 'розробник сайтів', 'frontend', 'лендінг'];
+  const reqs = [];
+  for (const w of words) for (const sch of [2, 5]) reqs.push(get(`https://api.robota.ua/vacancy/search?keyWords=${encodeURIComponent(w)}&scheduleId=${sch}&count=20`, { json: true }).catch(() => ({ documents: [] })));
+  const res = await Promise.all(reqs);
   const seen = new Set();
   const out = [];
   for (const d of res) for (const v of d.documents || []) {
@@ -163,6 +166,28 @@ async function robotaUa() {
       date: Date.parse(v.date) || Date.now(),
       budget: pay ? { ...pay, usd: null } : null,
       via: 'Відгук на robota.ua',
+    });
+  }
+  return out;
+}
+
+// Remotive — віддалена робота; беремо лише контракти, фріланс і part-time
+async function remotive() {
+  const words = ['webflow', 'web developer', 'website', 'frontend', 'landing page'];
+  const res = await Promise.all(words.map((w) => get(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(w)}&limit=50`, { json: true }).catch(() => ({ jobs: [] }))));
+  const seen = new Set();
+  const out = [];
+  for (const d of res) for (const j of d.jobs || []) {
+    if (seen.has(j.id) || !/contract|freelance|part_time/.test(j.job_type || '')) continue;
+    seen.add(j.id);
+    const type = { contract: 'контракт', freelance: 'фріланс', part_time: 'part-time' }[j.job_type] || j.job_type;
+    out.push({
+      key: `remotive:${j.id}`,
+      title: `${oneLine(decode(j.title))}${j.company_name ? ` — ${oneLine(decode(j.company_name))}` : ''}`,
+      text: `${type}${j.candidate_required_location ? ` · ${j.candidate_required_location}` : ''}${j.salary ? ` · ${j.salary}` : ''}\n${stripTags(j.description || '').slice(0, 2500)}`,
+      url: j.url,
+      date: Date.parse(j.publication_date) || Date.now(),
+      via: 'Відгук на сайті вакансії',
     });
   }
   return out;
@@ -234,6 +259,8 @@ const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'fua', name: 'freelance.ua', every: 3, mode: 'recent', fetch: freelanceUa },
+  { id: 'robota', name: 'robota.ua (part-time і проєктна)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
+  { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: remotive },
 ];
 
 function hash(s) {
