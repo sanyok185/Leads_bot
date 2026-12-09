@@ -18,6 +18,7 @@ const COMMANDS = [
   { command: 'check', description: 'Перевірити зараз' },
   { command: 'pause', description: 'Пауза' },
   { command: 'resume', description: 'Продовжити' },
+  { command: 'cabinet', description: 'Посилання на кабінет' },
   { command: 'help', description: 'Як користуватися' },
 ];
 

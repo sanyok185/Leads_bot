@@ -140,6 +140,7 @@ async function run({ dry = false, force = false, only = null } = {}) {
         queue = (raw[0] || []).map((s) => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(Boolean);
       }
       const maxAgeMs = (Number(cfg.maxAgeH) || 24) * 3600e3;
+      const history = [];
       const toSend = [...queue.filter((l) => !l.date || now - l.date <= maxAgeMs), ...all];
       let i = 0;
       for (; i < toSend.length && i < SEND_PER_RUN; i++) {
@@ -157,7 +158,13 @@ async function run({ dry = false, force = false, only = null } = {}) {
         }
         report.sent++;
         state.sent = [...(l.keys || [l.key]), ...state.sent];
+        history.push(JSON.stringify({
+          t: l.title, s: l.srcName, u: l.url, c: l.cats, wf: l.wf || null, d: l.date, at: Date.now(),
+          b: l.budget ? l.budget.text : null, k: (l.contacts && l.contacts.tg[0]) || null,
+        }));
       }
+      // Історія для кабінету: останні 200 надісланих
+      if (history.length) await pipeline([['LPUSH', K.history, ...history.reverse()], ['LTRIM', K.history, '0', '199']]);
       const rest = toSend.slice(i);
       if (rest.length) await redis('RPUSH', K.queue, ...rest.map((l) => JSON.stringify(l)));
       state.queued = rest.length;

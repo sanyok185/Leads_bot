@@ -23,7 +23,7 @@ const HELP = [
   '🕒 <code>/age 24</code> — лише замовлення, свіжіші за 24 години (за замовчуванням)',
   '',
   '🔐 /account — читати ще й чати через твій акаунт (папка «Замовлення»)',
-  '/status — що з джерелами · /check — перевірити зараз · /pause · /resume',
+  '/status — що з джерелами · /check — перевірити зараз · /pause · /resume · /cabinet — кабінет',
   '🙈 під замовленням — прибрати його з чату',
 ].join('\n');
 
@@ -275,6 +275,9 @@ async function onMessage(msg) {
       return send(chatId, '🔓 Вийшов з акаунта й видалив сесію. Чати більше не читаю. Підключити знову: /account');
     }
 
+    case '/cabinet':
+      return send(chatId, cfg.host ? `🗂 Кабінет: https://${escapeHtml(cfg.host)}/api/cabinet?key=${escapeHtml(process.env.LEADS_SECRET)}` : 'Спершу відкрий адресу з &setup=1, щоб бот запам\'ятав свою адресу.');
+
     case '/check':
       return checkNow(chatId);
 
@@ -326,7 +329,7 @@ async function onCallback(q) {
   return tg('answerCallbackQuery', { callback_query_id: q.id, text: note || undefined });
 }
 
-module.exports = async (req, res) => {
+const handler = async (req, res) => {
   if (req.headers['x-telegram-bot-api-secret-token'] !== process.env.LEADS_SECRET) return res.status(401).end();
   try {
     const u = req.body || {};
@@ -337,3 +340,6 @@ module.exports = async (req, res) => {
   }
   return res.status(200).json({ ok: true });
 };
+
+module.exports = handler;
+module.exports.helpers = { addChannel, addRss, toggle, channelName, isPrivateLink };

@@ -9,7 +9,7 @@
 //   BOT_TZ            — необов'язково, за замовчуванням Europe/Kyiv
 
 const TZ = process.env.BOT_TZ || 'Europe/Kyiv';
-const K = { cfg: 'lead:cfg', state: 'lead:state', lock: 'lead:lock', queue: 'lead:queue' };
+const K = { cfg: 'lead:cfg', state: 'lead:state', lock: 'lead:lock', queue: 'lead:queue', history: 'lead:history' };
 
 // ---------- Redis (Upstash REST, без бібліотек) ----------
 function redisConf() {
