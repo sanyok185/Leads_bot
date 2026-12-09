@@ -109,7 +109,7 @@ const DEFAULT_STOP = [
 const DEFAULT_CFG = {
   owner: null,
   paused: false,
-  cats: { webflow: true, sites: true, layout: true, design: true },
+  cats: { webflow: true, sites: true, layout: true },
   off: [],                 // вимкнені вбудовані джерела: fh, djinni, dou, jobicy
   channels: DEFAULT_CHANNELS,
   rss: [],                 // свої RSS-стрічки (наприклад, Google Alerts)

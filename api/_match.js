@@ -9,18 +9,8 @@ const rx = (src) => new RegExp(src, 'iu');
 const CATS = {
   webflow: { label: '🔥 Webflow', title: 'Webflow' },
   sites: { label: '🟢 Сайт / лендінг', title: 'Сайти під ключ і лендінги' },
-  layout: { label: '🔵 Верстка', title: 'Верстка з Figma' },
-  design: { label: '🎨 Веб-дизайн', title: 'Дизайн сайтів і лендінгів' },
+  layout: { label: '💻 Код / верстка', title: 'Розробка на коді та верстка з Figma' },
 };
-
-// Дизайн саме сайтів: «веб-дизайнер», «дизайн лендингу», «web designer», «website design»
-const WEB_DESIGN = [
-  rx('веб[\\s-]?дизайн\\S*|web[\\s-]?design\\S*|вебдизайн\\S*'),
-  rx('дизайн\\S*\\s+(?:\\S+\\s+){0,2}?(?:сайт|лендинг|лендінг|landing|інтернет-магазин|интернет-магазин|односторінк|одностранич)'),
-  rx('дизайнер\\S*\\s+(?:\\S+\\s+){0,2}?(?:сайт|лендинг|лендінг|landing)'),
-  /\b(?:website|landing[\s-]?page|site)\s+(?:ui\s+)?(?:design|redesign|mockup)s?\b/i,
-  /\b(?:ui|ux\/ui|ui\/ux)\s+(?:designer\s+)?for\s+(?:a\s+|our\s+)?(?:website|landing)/i,
-];
 
 // Webflow і його екосистема: Relume, Finsweet, Client-First, Wized, сайти *.webflow.io
 const WEBFLOW = rx('webflow|web-flow|вебфлоу|вебфлов|веб-флоу|веб\\s+флоу|relume|finsweet|client[\\s-]?first|wized|\\.webflow\\.io');
@@ -49,6 +39,11 @@ const LAYOUT = [
   /\b(?:convert|turn|translate|implement|code|slice)\w*\s+(?:\S+\s+){0,3}?(?:figma|psd|xd|sketch|design|mockup)s?\s+(?:\S+\s+){0,2}?(?:to|into|in)\s+(?:html|code|webflow|wordpress|react|framer|a website|a live)/i,
   /\b(?:figma|psd|xd)[\s-]*(?:to|2|→|->)[\s-]*(?:html|code|webflow|wordpress|react)\b/i,
   /\bpixel[\s-]?perfect\b/i,
+  // Сайт на коді: «лендінг на HTML», «сайт на React/Next», «custom coded website»
+  rx('(?:сайт|лендинг|лендінг|landing|website|веб-?сайт)\\S*\\s+(?:\\S+\\s+){0,2}?(?:на|on|with|using|in)\\s+(?:чистому\\s+)?(?:html|react|next|vue|nuxt|astro|gatsby|svelte|js|javascript|коді|коде|code)'),
+  rx('(?:html|react|next\\.?js|vue|nuxt|astro|gatsby)\\S*\\s+(?:\\S+\\s+){0,1}?(?:сайт|лендинг|лендінг|website|landing)'),
+  /\bcustom[\s-]?(?:coded?|built)\s+(?:\S+\s+){0,1}?(?:website|site|landing)/i,
+  rx('(?:frontend|front-end|фронтенд)[\\s-]?(?:розробни|разработчи|developer|dev)\\S*\\s+(?:\\S+\\s+){0,2}?(?:для|for)\\s+(?:\\S+\\s+){0,1}?(?:сайт|лендинг|лендінг|website|landing)'),
 ];
 
 // Резюме й самопіар — це не замовлення
@@ -110,7 +105,6 @@ function classify(text, cfg, only, opts = {}) {
   if (WEBFLOW.test(t)) cats.push('webflow');
   const siteText = opts.title != null ? opts.title : t;
   if (sitesMatch(siteText) || (opts.title != null && TITLE_SITES.test(opts.title))) cats.push('sites');
-  if (WEB_DESIGN.some((r) => r.test(siteText === t ? t : `${opts.title}\n${t.slice(0, 600)}`))) cats.push('design');
   if ((VERSTKA.test(t) && WEB_CTX.test(t) && !(PRINT.test(t) && !/сайт|html|лендинг|лендінг|landing|web|веб/i.test(t))) || LAYOUT.some((r) => r.test(t))) cats.push('layout');
   let word = null;
   for (const w of cfg.words || []) if (w && wordRx(w).test(t)) { word = w; break; }

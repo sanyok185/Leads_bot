@@ -120,7 +120,7 @@ async function djinni() {
 
 // robota.ua — відкритий API пошуку вакансій
 async function robotaUa() {
-  const words = ['webflow', 'веб-дизайнер', 'web designer', 'верстальник', 'розробник сайтів', 'створення сайтів'];
+  const words = ['webflow', 'верстальник', 'розробник сайтів', 'створення сайтів', 'frontend розробник', 'html css'];
   const res = await Promise.all(words.map((w) => get(`https://api.robota.ua/vacancy/search?keyWords=${encodeURIComponent(w)}&count=20`, { json: true }).catch(() => ({ documents: [] }))));
   const seen = new Set();
   const out = [];

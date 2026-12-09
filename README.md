@@ -24,8 +24,7 @@
 |---|---|
 | 🔥 Webflow | webflow, вебфлоу, Relume, Finsweet, Client-First, Wized, *.webflow.io. Якщо замовник пише «WordPress, Webflow або подібне», позначка буде 🟣 «Webflow підходить» |
 | 🟢 Сайти під ключ і лендінги | «потрібен сайт для клініки», «розробка лендингу», «сайт під ключ», build a website, landing page |
-| 🎨 Веб-дизайн | «веб-дизайнер», «дизайн лендингу», web designer, website design |
-| 🔵 Верстка з Figma | «зверстати з Figma», «верстка лендингу по макету», Figma to Webflow/HTML, pixel perfect |
+| 💻 Код / верстка | «сайт на React/Next/HTML», «лендінг на чистому коді», custom coded website, frontend-розробник для сайту, верстка з Figma, | «зверстати з Figma», «верстка лендингу по макету», Figma to Webflow/HTML, pixel perfect |
 
 Відсіює резюме й самопіар («Я UX/UI-дизайнер…», «шукаю замовлення», «зроблю сайт за 3 дні, ціна від…»), тексти/SEO для сайту, верстку книг і журналів.
 Теми вмикаються й вимикаються в /topics, свої слова додаються командою `/word`.
