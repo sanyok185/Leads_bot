@@ -247,6 +247,10 @@ const GREETING = rx('^[^\\p{L}]*(?:здравствуйте|привет(?:ст�
 function leadFromItem(item, src, cfg) {
   if (src.roleCheck && OTHER_ROLE.test(item.title) && !WEBFLOW.test(item.title)) return null;
   const c = classify(`${item.title}\n${item.text}`, cfg, src.only, src.titleSites ? { title: item.title } : {});
+  // Рубрика біржі прямо каже «сайт під ключ» / «верстка» — довіряємо їй (якщо це не резюме і не стоп-слово)
+  if (item.forceCats && item.forceCats.length && !c.why?.match(/резюме|стоп/)) {
+    for (const k of item.forceCats) if (cfg.cats[k] !== false && !c.cats.includes(k)) c.cats.push(k);
+  }
   if (!c.cats.length && !c.word) return null;
   if (cfg.minBudget > 0 && item.budget && item.budget.usd != null && item.budget.usd < cfg.minBudget) return null;
   const contacts = src.mode === 'recent' && src.id.startsWith('rss:') ? contactsOf(item.text, [], null) : { tg: [], emails: [], phones: [], links: [] };

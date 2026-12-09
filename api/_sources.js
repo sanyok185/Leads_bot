@@ -118,6 +118,32 @@ async function djinni() {
   return rss('https://djinni.co/jobs/rss/', 'dj');
 }
 
+// freelance.ua — RSS усіх нових замовлень; рубрика підказує тему
+async function freelanceUa() {
+  const xml = await get('https://freelance.ua/orders/rss', { headers: { Accept: 'application/rss+xml, application/xml' } });
+  const blocks = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  return blocks.map((b) => {
+    const link = stripTags(tagText(b, 'link'));
+    const cat = stripTags(decode(tagText(b, 'category')));
+    const forced = [];
+    if (/Розробка сайтів/i.test(cat) && /під ключ|лендінг|landing|інтернет-магазин|корпоратив|візитк/i.test(cat)) forced.push('sites');
+    if (/верстк/i.test(cat)) forced.push('layout');
+    const m = link.match(/orders\/(\d+)/);
+    const desc = stripTags(decode(tagText(b, 'description')));
+    let title = oneLine(stripTags(decode(tagText(b, 'title'))));
+    if (title.length < 15) title = `${title} — ${oneLine(desc).slice(0, 90)}`; // «сайт» → додаємо початок опису
+    return {
+      key: `fua:${m ? m[1] : link}`,
+      title,
+      text: `${cat ? `Рубрика: ${cat}\n` : ''}${desc}`,
+      url: link,
+      date: Date.parse(stripTags(tagText(b, 'pubDate'))) || Date.now(),
+      forceCats: forced,
+      via: 'Відгук на freelance.ua',
+    };
+  });
+}
+
 // robota.ua — відкритий API пошуку вакансій
 async function robotaUa() {
   const words = ['webflow', 'верстальник', 'розробник сайтів', 'створення сайтів', 'frontend розробник', 'html css'];
@@ -208,6 +234,7 @@ const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'djinni', name: 'Djinni (вакансії, лише Webflow)', every: 10, mode: 'recent', fetch: djinni, only: ['webflow'] },
+  { id: 'fua', name: 'freelance.ua', every: 3, mode: 'recent', fetch: freelanceUa },
   { id: 'robota', name: 'robota.ua (вакансії)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
   { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
