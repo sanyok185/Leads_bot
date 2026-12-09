@@ -67,6 +67,10 @@ const NOT_ORDER = rx([
 const SELF_INTRO = rx('(?:^|[.!?\\n]\\s*)(?:я|i\\s*\'?\\s*a?m(?:\\s+an?)?)\\s+(?:\\S+\\s+){0,3}?\\S*?(?:дизайнер\\S*|розробни\\S*|разработчи\\S*|верстальщи\\S*|designer|developer)');
 const NEED = rx('потрібн|потрібе|треба|шука|нужн|нужен|требует|ищу|ищем|need|looking\\s+for|hiring|вакансі|ваканси|замовлен|бюджет|budget');
 
+// Повний робочий день — не цікавить (якщо поруч не сказано, що можна проєктно/фріланс/part-time)
+const FULLTIME = rx('full[\\s-]?time|фул+[\\s-]?тайм|повн\\S*\\s+(?:зайнят|робоч\\S*\\s+д|ставк)|полн\\S*\\s+(?:занят|рабоч\\S*\\s+д|ставк)|(?:в|у)\\s+штат|штатн|працевлаштуван|трудоустройств|графік\\S*\\s*:?\\s*5\\s*\\/\\s*2|график\\S*\\s*:?\\s*5\\s*\\/\\s*2|(?:з|с)\\s*(?:9|10)[:.]00\\s*(?:до|-|–)\\s*(?:18|19)|оклад|соцпакет|оплачуван\\S*\\s+відпуст|оплачиваем\\S*\\s+отпуск|permanent\\s+(?:position|role)|in[\\s-]?house|в\\s+офіс|в\\s+офис');
+const NOT_FULLTIME = rx('part[\\s-]?time|парт[\\s-]?тайм|частков\\S*\\s+зайнят|частичн\\S*\\s+занят|неповн\\S*\\s+зайнят|неполн\\S*\\s+занят|фриланс|фріланс|freelance|contract(?:or)?(?![a-z])|контракт|проєктн|проектн|разов|project[\\s-]?based|one[\\s-]?(?:off|time)\\s+project|підробіт|подработ|під\\s+проєкт|под\\s+проект');
+
 // Вакансії не за твоїм профілем (на початку заголовка в каналах-підбірках)
 const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|manual|тестировщик|тестувальник|devops|data|motion|моушн|3d|иллюстратор|ілюстратор|illustrator)');
 
@@ -111,6 +115,7 @@ function classify(text, cfg, only, opts = {}) {
   let found = cats.filter((c) => cfg.cats[c] !== false && (!only || only.includes(c)));
   if (!found.length && !word) return { cats: [], why: cats.length ? 'вимкнена тема' : 'не про сайти' };
   if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return { cats: [], why: 'резюме/самореклама' };
+  if (FULLTIME.test(t) && !NOT_FULLTIME.test(t)) return { cats: [], why: 'повний робочий день' };
   const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
   if (stop) return { cats: [], why: `стоп-слово «${stop}»` };
   return { cats: found, word };
