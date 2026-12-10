@@ -20,7 +20,7 @@ const SITE_VERB = '(?:розробк\\S*|розробит\\S*|розробіть
 // Якщо між дієсловом і «сайт» стоїть щось про тексти, рекламу чи SEO — це не створення сайту
 const CONTENT = rx('текст|контент|стат(?:ей|ті|ьи|тю|ей)|пост(?:ів|ов|и)|seo|сео|наповн|наполн|реклам|трафик|трафік|просуван|продвиж|відгук|отзыв|guest|article|content|blog|backlink|traffic|\\bads\\b|відео|видео|фото|банер|баннер');
 // Заголовок, що сам по собі про сайт: «Сайт на Wix…», «Website Building», «Лендінг для школи»
-const TITLE_SITES = rx('^[^\\p{L}\\d]*(?:(?:new|small|simple|corporate|business|нов\\S*|простий|простой|невеликий|небольшой|корпоративн\\S*)\\s+)?(?:сайт|лендинг|лендінг|landing|website|web\\s?site|web\\s+build|інтернет-магазин|интернет-магазин|односторінк|одностранич)');
+const TITLE_SITES = rx('^[^\\p{L}\\d]*(?:(?:new|small|simple|corporate|business|нов\\S*|простий|простой|невеликий|небольшой|корпоративн\\S*)\\s+)?(?:сайт|вебсайт|веб-сайт|лендинг|лендінг|landing|website|web[\\s-]?site|web\\s+build|інтернет-магазин|интернет-магазин|односторінк|одностранич)');
 const SITES = [
   rx(`(?:сайт\\S*|лендинг\\S*|лендінг\\S*|магазин\\S*)\\s+(?:під|под)\\s+ключ`),
   rx(`${SITE_VERB}\\s+(?:\\S+\\s+){0,3}?${SITE_WORD}(?![${L}])`),
@@ -111,7 +111,8 @@ function classify(text, cfg, only, opts = {}) {
   const t = String(text || '').replace(/https?:\/\/\S+/g, ' ');
   const cats = [];
   if (WEBFLOW.test(t)) cats.push('webflow');
-  const siteText = opts.title != null ? opts.title : t;
+  // На біржах «сайт» шукаємо в заголовку й на початку опису (там замовник пише, що треба), а не в усьому тексті
+  const siteText = opts.title != null ? `${opts.title}\n${t.slice(opts.title.length, opts.title.length + 350)}` : t;
   if (sitesMatch(siteText) || (opts.title != null && TITLE_SITES.test(opts.title))) cats.push('sites');
   if ((VERSTKA.test(t) && WEB_CTX.test(t) && !(PRINT.test(t) && !/сайт|html|лендинг|лендінг|landing|web|веб/i.test(t))) || LAYOUT.some((r) => r.test(t))) cats.push('layout');
   let word = null;
