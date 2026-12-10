@@ -319,8 +319,8 @@ async function telegramChannel(name) {
 // mode: cursor — нові пости мають більший номер (Telegram); recent — пам'ятаємо ключі вже бачених (біржі можуть публікувати не по порядку)
 const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
-  { id: 'fh', name: 'Freelancehunt', every: 2, mode: 'recent', titleSites: true, fetch: freelancehunt },
-  { id: 'fua', name: 'freelance.ua', every: 3, mode: 'recent', fetch: freelanceUa },
+  { id: 'fh', name: 'Freelancehunt', every: 1, mode: 'recent', titleSites: true, fetch: freelancehunt },
+  { id: 'fua', name: 'freelance.ua', every: 1, mode: 'recent', fetch: freelanceUa },
   { id: 'robota', name: 'robota.ua (part-time і проєктна)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
   { id: 'djinni', name: 'Djinni (вакансії)', every: 10, mode: 'recent', titleSites: true, roleCheck: true, fetch: djinni },
   { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
