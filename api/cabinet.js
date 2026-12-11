@@ -20,6 +20,7 @@ async function state(host) {
     ...cfg.rss.map((u) => src(`rss:${hash(u)}`, u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 60), 'rss', { value: u })),
   ];
   if (cfg.accountOn) sources.push(src('acct', `Акаунт · папка «${cfg.folder}»`, 'account'));
+  if (process.env.THREADS_TOKEN) sources.push(src('threads', 'Threads (пошук)', 'account'));
   return {
     paused: cfg.paused,
     today: st.day.d === dayKey() ? st.day.n : 0,

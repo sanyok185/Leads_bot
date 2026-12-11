@@ -254,6 +254,58 @@ async function happyMonday() {
   return out;
 }
 
+// Threads — офіційний пошук (потрібен THREADS_TOKEN і дозвіл threads_keyword_search від Meta).
+// Токен живе 60 днів; бот сам оновлює його раз на тиждень і тримає в базі (lead:thtoken).
+async function threadsToken() {
+  const { redis, redisConf } = require('./_lib');
+  let saved = null;
+  if (redisConf()) {
+    try { saved = JSON.parse((await redis('GET', 'lead:thtoken')) || 'null'); } catch (e) { saved = null; }
+  }
+  const envTok = process.env.THREADS_TOKEN;
+  // Новий токен у Vercel важливіший за збережений (якщо його замінили вручну)
+  if (!saved || (envTok && saved.src !== envTok)) saved = { t: envTok, src: envTok, at: Date.now() };
+  if (Date.now() - saved.at > 7 * 86400e3) {
+    try {
+      const r = await get(`https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${encodeURIComponent(saved.t)}`, { json: true });
+      if (r.access_token) saved = { t: r.access_token, src: envTok, at: Date.now() };
+    } catch (e) { /* лишаємо старий, спробуємо наступного разу */ }
+  }
+  if (redisConf()) await redis('SET', 'lead:thtoken', JSON.stringify(saved));
+  return saved.t;
+}
+
+async function threads() {
+  const token = await threadsToken();
+  const words = ['webflow', 'потрібен сайт', 'зробити сайт', 'шукаю розробника сайту', 'потрібен лендінг', 'looking for webflow developer', 'need a website'];
+  const res = await Promise.all(words.map(async (w) => {
+    const u = `https://graph.threads.net/v1.0/keyword_search?q=${encodeURIComponent(w)}&search_type=RECENT&fields=id,text,permalink,timestamp,username&limit=25&access_token=${encodeURIComponent(token)}`;
+    try {
+      return await get(u, { json: true });
+    } catch (e) {
+      if (/HTTP 4\d\d/.test(e.message)) throw new Error(`Threads не пускає: ${e.message} (перевір THREADS_TOKEN і дозвіл threads_keyword_search)`);
+      return { data: [] };
+    }
+  }));
+  const seen = new Set();
+  const out = [];
+  for (const d of res) for (const p of d.data || []) {
+    if (!p.text || seen.has(p.id)) continue;
+    seen.add(p.id);
+    const lines = String(p.text).split('\n').map((l) => l.trim()).filter(Boolean);
+    out.push({
+      key: `thr:${p.id}`,
+      title: oneLine(lines[0] || '').slice(0, 200),
+      text: lines.slice(1).join('\n'),
+      url: p.permalink,
+      date: Date.parse(p.timestamp) || Date.now(),
+      who: p.username ? `@${p.username}` : null,
+      via: p.username ? `Написати в Threads: threads.com/@${p.username}` : 'Відповісти в Threads',
+    });
+  }
+  return out;
+}
+
 // DOU — вакансії за запитом «webflow»
 async function dou() {
   return rss('https://jobs.dou.ua/vacancies/feeds/?search=webflow', 'dou');
@@ -347,6 +399,10 @@ function sourcesFor(cfg) {
       id: 'acct', name: `Акаунт · папка «${cfg.folder}»`, every: 1, mode: 'self', telegram: true, account: true,
       fetch: (state) => require('./_account').fetchAccount(cfg, state).then((r) => r.posts),
     });
+  }
+  // Threads — лише коли є токен
+  if (process.env.THREADS_TOKEN && !cfg.off.includes('threads')) {
+    list.push({ id: 'threads', name: 'Threads', every: 10, mode: 'recent', needIntent: true, fetch: threads });
   }
   for (const url of cfg.rss) {
     const id = `rss:${hash(url)}`;

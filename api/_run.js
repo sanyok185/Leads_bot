@@ -208,6 +208,7 @@ function statusText(cfg, state) {
   out.push(`Остання перевірка: ${ago(state.lastRun)}`);
   out.push('', '<b>Біржі</b>');
   for (const b of BUILTIN) out.push(cfg.off.includes(b.id) ? `⏹ ${escapeHtml(b.name)} — вимкнено` : line(b.id, b.name));
+  if (process.env.THREADS_TOKEN) out.push('', '<b>Threads</b>', line('threads', 'пошук у Threads'));
   if (cfg.accountOn) out.push('', '<b>Твій акаунт</b>', line('acct', `папка «${cfg.folder}»`));
   out.push('', `<b>Telegram-канали (${cfg.channels.length})</b>`);
   for (const ch of cfg.channels) out.push(line(`tg:${ch.toLowerCase()}`, `@${ch}`));
