@@ -33,7 +33,9 @@ const SITES = [
 
 const VERSTKA = rx('сверстат\\S*|зверстат\\S*|верстк\\S*|верстальщик\\S*|верстальник\\S*|верстати|верстать|верстаєм\\S*|верстаем\\S*');
 const WEB_CTX = rx('сайт|html|css|лендинг|лендінг|landing|адаптив|web|веб|webflow|tilda|тильд|тільд|wordpress|figma|фигм|фігм|framer|сторінк|страниц');
-const PRINT = rx('книг|журнал|газет|буклет|брошюр|полиграф|поліграф|друк|печат|каталог\\S*\\s+(?:для|на)\\s+печат');
+const PRINT = rx('книг|журнал|газет|буклет|брошюр|брошур|полиграф|поліграф|друк|печат|каталог|cmyk|вильот|вылет|презентац|листівк|листовк|візитк(?!а\\s+сайт)|визитк(?!а\\s+сайт)|меню\\s+(?:ресторан|кафе)|упаковк|етикет|этикет|pdf');
+// Справжня згадка сайту (не «PDF для вебу»)
+const STRONG_WEB = rx('сайт|html|лендинг|лендінг|landing|webflow|вебфлоу|website|web\\s?site|wordpress|tilda|тильд|тільд|framer');
 const LAYOUT = [
   rx('(?:figma|фігм\\S*|фигм\\S*|psd|xd|макет\\S*|дизайн\\S*)\\s*(?:to|в|у|->|→|до|на|into|in)\\s*(?:html|code|код|верстк\\S*|webflow|вебфлоу|wordpress|tilda|тильд\\S*|тільд\\S*|framer|react|next)'),
   /\b(?:convert|turn|translate|implement|code|slice)\w*\s+(?:\S+\s+){0,3}?(?:figma|psd|xd|sketch|design|mockup)s?\s+(?:\S+\s+){0,2}?(?:to|into|in)\s+(?:html|code|webflow|wordpress|react|framer|a website|a live)/i,
@@ -114,7 +116,7 @@ function classify(text, cfg, only, opts = {}) {
   // На біржах «сайт» шукаємо в заголовку й на початку опису (там замовник пише, що треба), а не в усьому тексті
   const siteText = opts.title != null ? `${opts.title}\n${t.slice(opts.title.length, opts.title.length + 350)}` : t;
   if (sitesMatch(siteText) || (opts.title != null && TITLE_SITES.test(opts.title))) cats.push('sites');
-  if ((VERSTKA.test(t) && WEB_CTX.test(t) && !(PRINT.test(t) && !/сайт|html|лендинг|лендінг|landing|web|веб/i.test(t))) || LAYOUT.some((r) => r.test(t))) cats.push('layout');
+  if ((VERSTKA.test(t) && WEB_CTX.test(t) && !(PRINT.test(t) && !STRONG_WEB.test(t))) || LAYOUT.some((r) => r.test(t))) cats.push('layout');
   let word = null;
   for (const w of cfg.words || []) if (w && wordRx(w).test(t)) { word = w; break; }
   let found = cats.filter((c) => cfg.cats[c] !== false && (!only || only.includes(c)));
@@ -255,8 +257,15 @@ function leadsFromPost(post0, src, cfg, ignore) {
 const GREETING = rx('^[^\\p{L}]*(?:здравствуйте|привет(?:ствую)?|добр(?:ый|ий|ого)\\s+(?:день|вечер|вечір|дня|ранку|утро|времени\\s+суток)|вітаю|привіт|hello|hi|hey|всем\\s+привет|всім\\s+привіт|коллеги|колеги)[^\\p{L}]*(?:всем|всім|everyone|all)?[^\\p{L}]*$');
 
 // Звичайне джерело (біржа, RSS) → замовлення
+// Заголовки, де сайт лише фон: «зображення для інтернет-магазину», «допомога в налаштуваннях сайту», «пошук партнерів»
+const HARD_OFF = rx('зображен|изображен|фото|картинк|ілюстрац|иллюстрац|налаштуван|настройк|партнер|консультац|аудит|тестуван|тестирован|правк|доопрацюв|доработ|виправ|исправ');
+
 function titleOff(title) {
-  return TITLE_OFF.test(title || '') && !WEBFLOW.test(title) && !sitesMatch(title) && !TITLE_SITES.test(title) && !VERSTKA.test(title);
+  const t = title || '';
+  const site = WEBFLOW.test(t) || sitesMatch(t) || TITLE_SITES.test(t);
+  if (PRINT.test(t) && !STRONG_WEB.test(t)) return true; // друк: каталог, буклет, презентація…
+  if (HARD_OFF.test(t) && !WEBFLOW.test(t)) return true;  // картинки, налаштування, пошук партнерів — не створення сайту
+  return TITLE_OFF.test(t) && !site && !VERSTKA.test(t);
 }
 
 function leadFromItem(item, src, cfg) {
