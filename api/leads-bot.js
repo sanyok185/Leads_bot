@@ -1,5 +1,5 @@
 // Сюди Telegram надсилає твої повідомлення й натискання кнопок (вебхук).
-const { tg, send, edit, escapeHtml, loadAll, loadCfg, saveCfg, ownerId, DEFAULT_STOP } = require('./_lib');
+const { tg, send, edit, escapeHtml, loadAll, loadCfg, saveCfg, ownerId, DEFAULT_STOP, setCabinetButton } = require('./_lib');
 const { BUILTIN, telegramChannel, rss, hash } = require('./_sources');
 const { CATS, boilerplateOf, leadsFromPost } = require('./_match');
 const { run, statusText } = require('./_run');
@@ -138,6 +138,7 @@ async function onMessage(msg) {
   switch (cmd) {
     case '/start':
     case '/help':
+      if (cfg.host) await setCabinetButton(chatId, cfg.host);
       return send(chatId, HELP);
 
     case '/status': {
@@ -276,6 +277,7 @@ async function onMessage(msg) {
     }
 
     case '/cabinet':
+      if (cfg.host) await setCabinetButton(chatId, cfg.host);
       return send(chatId, cfg.host ? `🗂 Кабінет: https://${escapeHtml(cfg.host)}/api/cabinet?key=${escapeHtml(process.env.LEADS_SECRET)}` : 'Спершу відкрий адресу з &setup=1, щоб бот запам\'ятав свою адресу.');
 
     case '/check':

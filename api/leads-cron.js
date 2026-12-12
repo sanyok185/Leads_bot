@@ -2,7 +2,7 @@
 //   …/api/leads-cron?key=LEADS_SECRET           — звичайна перевірка
 //   …/api/leads-cron?key=LEADS_SECRET&setup=1   — один раз: підключити бота до Telegram і перевірити налаштування
 //   …/api/leads-cron?key=LEADS_SECRET&dry=1     — показати, що бот знайшов би зараз (нічого не надсилає)
-const { tg, redisConf, loadAll, saveCfg, ownerId } = require('./_lib');
+const { tg, redisConf, loadAll, saveCfg, ownerId, setCabinetButton } = require('./_lib');
 const { run } = require('./_run');
 
 const COMMANDS = [
@@ -42,6 +42,7 @@ module.exports = async (req, res) => {
       cfg.host = req.headers.host;
       await saveCfg(cfg);
     }
+    if (ownerId(cfg)) await setCabinetButton(ownerId(cfg), req.headers.host);
     const test = await run({ dry: true });
     return res.status(200).json({
       ok: !!hook.ok,

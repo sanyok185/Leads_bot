@@ -67,6 +67,15 @@ const edit = (chatId, messageId, text, keyboard) =>
     reply_markup: { inline_keyboard: keyboard || [] },
   });
 
+// Кнопка «Кабінет» біля поля вводу — відкриває кабінет усередині Telegram (міні-застосунок)
+async function setCabinetButton(chatId, host) {
+  if (!chatId || !host || !process.env.LEADS_SECRET) return null;
+  return tg('setChatMenuButton', {
+    chat_id: chatId,
+    menu_button: { type: 'web_app', text: 'Кабінет', web_app: { url: `https://${host}/api/cabinet?key=${encodeURIComponent(process.env.LEADS_SECRET)}` } },
+  });
+}
+
 const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;');
 
@@ -85,6 +94,8 @@ const DEFAULT_CHANNELS = [
   'lobbyx',                // Lobby X
   'freelancerinua',        // Фрілансер UA
   'freelance_in_ukraine',  // Фріланс в Україні
+  'FreelancehuntJobs',     // Вакансії Freelancehunt (лендінги, верстка, фронтенд)
+  'wannaworkua',           // Wanna Work: вакансії IT / Digital
 ];
 // Канали, додані в оновленнях: з'являються в списку один раз, навіть якщо налаштування вже збережені
 const ADDED_CHANNELS = {
@@ -98,7 +109,8 @@ const REMOVED_CHANNELS = {
     'freelancetaverna', 'design_vacancy', 'designer_vacancies', 'designer_work', 'rabota_design', 'rabotadesign', 'normrabota'],
 };
 ADDED_CHANNELS[5] = ['DesJobUa', 'cresume', 'freelance_work_Ukraine', 'digital_masons', 'prjctr', 'happymonday', 'bazuwork', 'lobbyx', 'freelancerinua', 'freelance_in_ukraine'];
-const CFG_VERSION = 5;
+ADDED_CHANNELS[6] = ['FreelancehuntJobs', 'wannaworkua'];
+const CFG_VERSION = 6;
 
 // Стоп-слова: замовлення з ними не надсилаються (за замовчуванням відсіює ринок рф). Змінюється командою /stop.
 const DEFAULT_STOP = [
@@ -207,7 +219,7 @@ function ago(ms) {
 }
 
 module.exports = {
-  TZ, K, redis, pipeline, redisConf, tg, send, edit, escapeHtml, escapeAttr,
+  TZ, K, redis, pipeline, redisConf, tg, send, edit, setCabinetButton, escapeHtml, escapeAttr,
   DEFAULT_CFG, DEFAULT_CHANNELS, DEFAULT_STOP, normCfg, normState, parseAll, loadAll, loadCfg, saveCfg, ownerId,
   wall, fmtTime, dayKey, ago,
 };

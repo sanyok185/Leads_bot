@@ -101,6 +101,7 @@ module.exports = async (req, res) => {
 const PAGE = `<!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Кабінет · бот замовлень</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--line:#e6e8ec;--text:#14161a;--muted:#6b7280;--accent:#2aabee;--ok:#16a34a;--err:#dc2626}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--line:#2a2e36;--text:#e9ebef;--muted:#9aa1ad}}
@@ -134,6 +135,7 @@ input{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(-
 .meta{color:var(--muted);font-size:13px;margin-top:2px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%}
 label{color:var(--muted);font-size:13px;display:block;margin:10px 0 4px}
+body.tg .wrap{padding:10px 10px 40px}body.tg h1{font-size:18px}body.tg .stat{min-width:0;flex:1 1 40%;padding:8px 10px}body.tg .stat b{font-size:17px}body.tg .card{padding:12px;border-radius:12px}body.tg .grid{gap:10px}
 </style></head><body><div class="wrap">
 <header><h1>Кабінет бота замовлень</h1>
 <div class="row"><button class="primary" id="checkBtn" onclick="act('check')">Перевірити зараз</button><button id="pauseBtn" onclick="act('pause')">Пауза</button></div></header>
@@ -155,6 +157,7 @@ label{color:var(--muted);font-size:13px;display:block;margin:10px 0 4px}
     <div id="sources" class="list" style="margin-top:12px"></div></div>
 </div></div><div id="toast"></div>
 <script>
+var TG=window.Telegram&&Telegram.WebApp;if(TG&&TG.initData!==undefined){try{TG.ready();TG.expand();var p=TG.themeParams||{},r=document.documentElement.style;if(p.bg_color){r.setProperty('--bg',p.secondary_bg_color||p.bg_color);r.setProperty('--card',p.bg_color);r.setProperty('--text',p.text_color||'');r.setProperty('--muted',p.hint_color||'');r.setProperty('--accent',p.button_color||'');r.setProperty('--line',p.section_separator_color||'rgba(127,127,127,.2)')}document.body.classList.add('tg')}catch(e){}}
 var KEY=new URLSearchParams(location.search).get('key');var API=location.pathname+'?key='+encodeURIComponent(KEY);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(t){var e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(window._t);window._t=setTimeout(function(){e.style.display='none'},3500)}
