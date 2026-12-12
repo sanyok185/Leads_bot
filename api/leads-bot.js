@@ -1,5 +1,5 @@
 // Сюди Telegram надсилає твої повідомлення й натискання кнопок (вебхук).
-const { tg, send, edit, escapeHtml, loadAll, loadCfg, saveCfg, ownerId, DEFAULT_STOP, setCabinetButton } = require('./_lib');
+const { tg, send, edit, escapeHtml, loadAll, loadCfg, saveCfg, ownerId, DEFAULT_STOP, DEFAULT_PLATFORMS, setCabinetButton } = require('./_lib');
 const { BUILTIN, telegramChannel, rss, hash } = require('./_sources');
 const { CATS, boilerplateOf, leadsFromPost } = require('./_match');
 const { run, statusText } = require('./_run');
@@ -19,6 +19,7 @@ const HELP = [
   '',
   '⭐ <code>/word framer</code> — шукати ще й за своїм словом (повторно — прибрати)',
   '🚫 <code>/stop слово</code> — не надсилати замовлення з цим словом; /stop — список',
+  '🧩 <code>/platform wordpress</code> — не надсилати замовлення під чужі платформи (OpenCart, WordPress, Shopify… уже в списку)',
   '💰 <code>/budget 100</code> — не надсилати з бюджетом менше $100 (0 — вимкнути)',
   '🕒 <code>/age 24</code> — лише замовлення, свіжіші за 24 години (за замовчуванням)',
   '',
@@ -206,6 +207,14 @@ async function onMessage(msg) {
       const added = toggle(cfg.stop, arg);
       await saveCfg(cfg);
       return send(chatId, added ? `🚫 Замовлення зі словом «${escapeHtml(arg)}» більше не надсилатиму.` : `Прибрав стоп-слово «${escapeHtml(arg)}».`);
+    }
+
+    case '/platform': {
+      if (!arg) return send(chatId, `🧩 Не надсилаю замовлення під ці платформи (якщо немає Webflow): ${cfg.platforms.map((w) => `<code>${escapeHtml(w)}</code>`).join(', ') || 'немає'}\n\nДодати чи прибрати: <code>/platform wordpress</code>\nПочатковий список: <code>/platform reset</code>`);
+      if (arg.toLowerCase() === 'reset') { cfg.platforms = DEFAULT_PLATFORMS.slice(); await saveCfg(cfg); return send(chatId, '🧩 Повернув початковий список платформ.'); }
+      const added = toggle(cfg.platforms, arg.toLowerCase());
+      await saveCfg(cfg);
+      return send(chatId, added ? `🧩 Замовлення під «${escapeHtml(arg)}» більше не надсилатиму.` : `🧩 «${escapeHtml(arg)}» знову надсилатиму.`);
     }
 
     case '/budget': {

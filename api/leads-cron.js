@@ -12,6 +12,7 @@ const COMMANDS = [
   { command: 'add', description: 'Додати канал або RSS' },
   { command: 'word', description: 'Своє ключове слово' },
   { command: 'stop', description: 'Стоп-слова' },
+  { command: 'platform', description: 'Чужі платформи (OpenCart, WordPress…)' },
   { command: 'budget', description: 'Мінімальний бюджет у $' },
   { command: 'age', description: 'Наскільки свіжі (годин)' },
   { command: 'account', description: 'Читати чати через мій акаунт' },

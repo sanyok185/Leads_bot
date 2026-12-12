@@ -141,6 +141,8 @@ function classify(text, cfg, only, opts = {}) {
   if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return { cats: [], why: 'резюме/самореклама' };
   if (isAd(t)) return { cats: [], why: 'реклама послуг' };
   if (FULLTIME.test(t) && !NOT_FULLTIME.test(t)) return { cats: [], why: 'повний робочий день' };
+  const platform = !WEBFLOW.test(t) && (cfg.platforms || []).find((w) => w && wordRx(w).test(t));
+  if (platform) return { cats: [], why: `інша платформа «${platform}»` };
   const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
   if (stop) return { cats: [], why: `стоп-слово «${stop}»` };
   return { cats: found, word };

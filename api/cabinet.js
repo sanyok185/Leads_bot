@@ -1,6 +1,6 @@
 // Кабінет бота: …/api/cabinet?key=LEADS_SECRET
 // Стан джерел, історія надісланих замовлень і всі налаштування на одній сторінці.
-const { K, redis, loadAll, saveCfg, DEFAULT_STOP, ago, dayKey } = require('./_lib');
+const { K, redis, loadAll, saveCfg, DEFAULT_STOP, DEFAULT_PLATFORMS, ago, dayKey } = require('./_lib');
 const { BUILTIN, sourcesFor, hash } = require('./_sources');
 const { CATS } = require('./_match');
 const { run } = require('./_run');
@@ -28,7 +28,7 @@ async function state(host) {
     queued: st.queued,
     lastRun: st.lastRun ? ago(st.lastRun) : 'ще ні',
     cats: Object.entries(CATS).map(([id, c]) => ({ id, title: c.title, label: c.label, on: cfg.cats[id] !== false })),
-    words: cfg.words, stop: cfg.stop, minBudget: cfg.minBudget, maxAgeH: cfg.maxAgeH,
+    words: cfg.words, stop: cfg.stop, platforms: cfg.platforms, minBudget: cfg.minBudget, maxAgeH: cfg.maxAgeH,
     account: {
       hasCreds: !!(process.env.TG_API_ID && process.env.TG_API_HASH),
       on: !!cfg.accountOn, folder: cfg.folder,
@@ -55,6 +55,8 @@ async function act(body) {
     case 'word': if (String(v || '').trim()) helpers.toggle(cfg.words, String(v).trim()); break;
     case 'stop': if (String(v || '').trim()) helpers.toggle(cfg.stop, String(v).trim()); break;
     case 'stopReset': cfg.stop = DEFAULT_STOP.slice(); break;
+    case 'platform': if (String(v || '').trim()) helpers.toggle(cfg.platforms, String(v).trim().toLowerCase()); break;
+    case 'platformReset': cfg.platforms = DEFAULT_PLATFORMS.slice(); break;
     case 'delChannel': cfg.channels = cfg.channels.filter((c) => c !== v); msg = `Прибрав @${v}`; break;
     case 'delRss': cfg.rss = cfg.rss.filter((u) => u !== v); msg = 'Прибрав RSS'; break;
     case 'add': {
@@ -146,6 +148,8 @@ body.tg .wrap{padding:10px 10px 40px}body.tg h1{font-size:18px}body.tg .stat{min
     <label>Свої ключові слова (натисни, щоб прибрати)</label><div class="row"><input id="wordIn" placeholder="наприклад, framer"><button onclick="addVal('word','wordIn')">Додати</button></div><div class="chips" id="words"></div>
     <label>Стоп-слова — замовлення з ними не надсилаються</label><div class="row"><input id="stopIn" placeholder="слово"><button onclick="addVal('stop','stopIn')">Додати</button></div><div class="chips" id="stops"></div>
     <div style="margin-top:8px"><button onclick="act('stopReset')">Повернути початкові стоп-слова</button></div>
+    <label>Чужі платформи — замовлення під них не надсилаються (крім тих, де є Webflow)</label><div class="row"><input id="platIn" placeholder="наприклад, opencart"><button onclick="addVal('platform','platIn')">Додати</button></div><div class="chips" id="plats"></div>
+    <div style="margin-top:8px"><button onclick="act('platformReset')">Повернути початковий список</button></div>
   </div>
   <div class="card"><h2>Фільтри</h2>
     <label>Мінімальний бюджет, $ (0 — без обмеження; замовлення без бюджету приходять завжди)</label><div class="row"><input id="budget" type="number" min="0"><button onclick="act('budget',budget.value)">Зберегти</button></div>
@@ -175,6 +179,7 @@ function render(s){
   document.getElementById('cats').innerHTML=s.cats.map(function(c){return'<div class="toggle"><span>'+esc(c.label.split(' ')[0])+' '+esc(c.title)+'</span><button class="sw'+(c.on?' on':'')+'" onclick="act(\\'cat\\',\\''+c.id+'\\')"></button></div>'}).join('');
   document.getElementById('words').innerHTML=s.words.map(function(w){return'<span class="chip" onclick="act(\\'word\\',this.dataset.v)" data-v="'+esc(w)+'">⭐ '+esc(w)+' ✕</span>'}).join('')||'<span class="meta">поки немає</span>';
   document.getElementById('stops').innerHTML=s.stop.map(function(w){return'<span class="chip" onclick="act(\\'stop\\',this.dataset.v)" data-v="'+esc(w)+'">'+esc(w)+' ✕</span>'}).join('')||'<span class="meta">немає</span>';
+  document.getElementById('plats').innerHTML=(s.platforms||[]).map(function(w){return'<span class="chip" onclick="act(\'platform\',this.dataset.v)" data-v="'+esc(w)+'">'+esc(w)+' ✕</span>'}).join('')||'<span class="meta">немає</span>';
   document.getElementById('budget').value=s.minBudget;document.getElementById('age').value=s.maxAgeH;
   var a=s.account;document.getElementById('account').innerHTML=!a.hasCreds?'<div class="meta">Щоб читати чати, додай у Vercel TG_API_ID і TG_API_HASH (з my.telegram.org) і зроби Redeploy.</div>':
     a.on?'<div class="meta">Підключено. Бот читає папку «'+esc(a.folder)+'».</div><label>Назва папки в Telegram</label><div class="row"><input id="folder" value="'+esc(a.folder)+'"><button onclick="act(\\'folder\\',folder.value)">Зберегти</button></div><div style="margin-top:10px"><button onclick="if(confirm(\\'Вийти з акаунта й видалити сесію?\\'))act(\\'logout\\')">Вийти з акаунта</button></div>':

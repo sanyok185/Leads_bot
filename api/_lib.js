@@ -118,6 +118,12 @@ const DEFAULT_STOP = [
   'wildberries', 'вайлдберриз', 'ozon', 'озон', 'вконтакте', 'vk.com',
 ];
 
+// Платформи, під які ти не робиш: замовлення з ними не надсилаються, якщо поруч немає Webflow
+const DEFAULT_PLATFORMS = [
+  'opencart', 'опенкарт', 'wordpress', 'вордпрес', 'woocommerce', 'elementor', 'shopify', 'wix', 'tilda', 'тильд', 'тільд',
+  'bitrix', 'битрикс', 'бітрікс', 'joomla', 'magento', 'prestashop', 'drupal', 'horoshop', 'хорошоп', 'prom.ua', 'squarespace',
+];
+
 const DEFAULT_CFG = {
   owner: null,
   paused: false,
@@ -127,6 +133,7 @@ const DEFAULT_CFG = {
   rss: [],                 // свої RSS-стрічки (наприклад, Google Alerts)
   words: [],               // свої ключові слова
   stop: DEFAULT_STOP,
+  platforms: DEFAULT_PLATFORMS,
   minBudget: 0,            // мінімальний бюджет у $ (0 — без обмеження)
   maxAgeH: 24,             // не надсилати замовлення, старші за стільки годин
   ai: true,                // використовувати ШІ, якщо є GEMINI_API_KEY
@@ -138,7 +145,7 @@ const DEFAULT_CFG = {
 function normCfg(c) {
   const cfg = { ...DEFAULT_CFG, ...(c || {}) };
   cfg.cats = { ...DEFAULT_CFG.cats, ...((c && c.cats) || {}) };
-  for (const k of ['off', 'channels', 'rss', 'words', 'stop']) if (!Array.isArray(cfg[k])) cfg[k] = DEFAULT_CFG[k].slice();
+  for (const k of ['off', 'channels', 'rss', 'words', 'stop', 'platforms']) if (!Array.isArray(cfg[k])) cfg[k] = DEFAULT_CFG[k].slice();
   if (c && (c.v || 1) < CFG_VERSION) {
     for (let v = (c.v || 1) + 1; v <= CFG_VERSION; v++) {
       for (const ch of ADDED_CHANNELS[v] || []) if (!cfg.channels.some((x) => x.toLowerCase() === ch.toLowerCase())) cfg.channels.push(ch);
@@ -220,6 +227,6 @@ function ago(ms) {
 
 module.exports = {
   TZ, K, redis, pipeline, redisConf, tg, send, edit, setCabinetButton, escapeHtml, escapeAttr,
-  DEFAULT_CFG, DEFAULT_CHANNELS, DEFAULT_STOP, normCfg, normState, parseAll, loadAll, loadCfg, saveCfg, ownerId,
+  DEFAULT_CFG, DEFAULT_CHANNELS, DEFAULT_STOP, DEFAULT_PLATFORMS, normCfg, normState, parseAll, loadAll, loadCfg, saveCfg, ownerId,
   wall, fmtTime, dayKey, ago,
 };
