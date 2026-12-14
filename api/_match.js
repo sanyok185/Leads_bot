@@ -91,7 +91,7 @@ const FULLTIME = rx('full[\\s-]?time|фул+[\\s-]?тайм|повн\\S*\\s+(?:�
 const NOT_FULLTIME = rx('part[\\s-]?time|парт[\\s-]?тайм|частков\\S*\\s+зайнят|частичн\\S*\\s+занят|неповн\\S*\\s+зайнят|неполн\\S*\\s+занят|фриланс|фріланс|freelance|contract(?:or)?(?![a-z])|контракт|проєктн|проектн|разов|project[\\s-]?based|one[\\s-]?(?:off|time)\\s+project|підробіт|подработ|під\\s+проєкт|под\\s+проект');
 
 // Вакансії не за твоїм профілем (на початку заголовка в каналах-підбірках)
-const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|manual|тестировщик|тестувальник|devops|data|motion|support|підтримк|поддержк|контент-менеджер|content\\s+manager|full[\\s-]?stack|фулстек|software\\s+engineer|backend|back-end|бекенд|\\.net|c#|java(?!script)|python|angular|android|ios|mobile|embedded|golang|ruby|ml\\s|ai\\s+engineer|qa\\s|моушн|3d|иллюстратор|ілюстратор|illustrator)');
+const OTHER_ROLE = rx('^[^\\p{L}]*(?:\\S+\\s+){0,2}?(?:копирайтер|копірайтер|copywriter|графічн|графическ|graphic|маркетолог|marketer|marketing|smm|таргетолог|seo|сео|бэкенд|бекенд|backend|аналитик|аналітик|analyst|менеджер|manager|продаж|sales|рекрутер|recruiter|бухгалтер|юрист|ассистент|асистент|assistant|видео|відео|video|монтаж|email|e-mail|контент|content|qa|manual|тестировщик|тестувальник|devops|data|motion|media[\\s-]?buyer|медіабаєр|медиабайер|баєр|байер|buyer|affiliate|арбітраж|арбитраж|traffic|трафік|трафик|support|підтримк|поддержк|контент-менеджер|content\\s+manager|full[\\s-]?stack|фулстек|software\\s+engineer|backend|back-end|бекенд|\\.net|c#|java(?!script)|python|angular|android|ios|mobile|embedded|golang|ruby|ml\\s|ai\\s+engineer|qa\\s|моушн|3d|иллюстратор|ілюстратор|illustrator)');
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Слово шукаємо з початку слова («москв» → «Москві», «Москва»); коротке (до 3 літер) — лише цілим словом («руб», «рф»)
@@ -100,6 +100,18 @@ const wordRx = (w) => {
   const whole = t.replace(/[^\p{L}\d]/gu, '').length <= 3;
   return new RegExp(`(?<![${L}])${escapeRe(t)}${whole ? `(?![${L}])` : ''}`, 'iu');
 };
+
+// Причини відкинути (резюме, реклама, повний день, чужа платформа, стоп-слово)
+function rejectReason(t, cfg) {
+  if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return ('резюме/самореклама');
+  if (isAd(t)) return ('реклама послуг');
+  if (FULLTIME.test(t) && !NOT_FULLTIME.test(t)) return ('повний робочий день');
+  const platform = !WEBFLOW.test(t) && (cfg.platforms || []).find((w) => w && wordRx(w).test(t));
+  if (platform) return (`інша платформа «${platform}»`);
+  const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
+  if (stop) return (`стоп-слово «${stop}»`);
+  return null;
+}
 
 function sitesMatch(t) {
   for (const r of SITES) {
@@ -138,13 +150,8 @@ function classify(text, cfg, only, opts = {}) {
   for (const w of cfg.words || []) if (w && wordRx(w).test(t)) { word = w; break; }
   let found = cats.filter((c) => cfg.cats[c] !== false && (!only || only.includes(c)));
   if (!found.length && !word) return { cats: [], why: cats.length ? 'вимкнена тема' : 'не про сайти' };
-  if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return { cats: [], why: 'резюме/самореклама' };
-  if (isAd(t)) return { cats: [], why: 'реклама послуг' };
-  if (FULLTIME.test(t) && !NOT_FULLTIME.test(t)) return { cats: [], why: 'повний робочий день' };
-  const platform = !WEBFLOW.test(t) && (cfg.platforms || []).find((w) => w && wordRx(w).test(t));
-  if (platform) return { cats: [], why: `інша платформа «${platform}»` };
-  const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
-  if (stop) return { cats: [], why: `стоп-слово «${stop}»` };
+  const why = rejectReason(t, cfg);
+  if (why) return { cats: [], why };
   return { cats: found, word };
 }
 
@@ -243,7 +250,7 @@ function leadsFromPost(post0, src, cfg, ignore) {
     const out = [];
     post.lines.forEach((l, i) => {
       const href = l.hrefs.find((h) => /^https?:/.test(h) && !tgFromHref(h));
-      if (!href || l.text.length < 12 || OTHER_ROLE.test(l.text) || titleOff(l.text)) return;
+      if (!href || l.text.length < 12 || OTHER_ROLE.test(l.text) || titleOff(l.text) || (src.vacancy && !roleOk(l.text))) return;
       const c = classify(l.text, cfg, src.only);
       if (!c.cats.length && !c.word) return;
       out.push({
@@ -267,6 +274,7 @@ function leadsFromPost(post0, src, cfg, ignore) {
   const title = (lines[ti] || '').replace(/^[^\p{L}\d]+/u, '').slice(0, 200);
   if (OTHER_ROLE.test(title) && !c.cats.includes('webflow')) return [];
   if (titleOff(title)) return [];
+  if (src.vacancy && !roleOk(title)) return [];
   return [{
     ...base, key: post.key, cats: c.cats, word: c.word, title, wf: c.cats.includes('webflow') ? webflowStrength(title, text) : null,
     text: lines.filter((_, i) => i !== ti).join('\n'), url: post.url, contacts,
@@ -280,6 +288,10 @@ const GREETING = rx('^[^\\p{L}]*(?:здравствуйте|привет(?:ст�
 // Заголовки, де сайт лише фон: «зображення для інтернет-магазину», «допомога в налаштуваннях сайту», «пошук партнерів»
 const HARD_OFF = rx('зображен|изображен|фото|картинк|ілюстрац|иллюстрац|налаштуван|настройк|партнер|консультац|аудит|тестуван|тестирован|правк|доопрацюв|доработ|виправ|исправ');
 
+// Вакансія підходить лише тоді, коли сама назва посади про сайти: Webflow, сайт, лендінг, веб-розробник, frontend…
+const ROLE_OK = rx('webflow|вебфлоу|сайт|website|web[\\s-]?site|лендинг|лендінг|landing|web[\\s-]?(?:developer|dev|designer|розробник|разработчик|дизайнер)|веб[\\s-]?(?:розробник|разработчик|програміст|программист|дизайнер|майстер|мастер)|front[\\s-]?end|фронтенд|фронт-енд|верстальн|верстальщ|верстк|html|no[\\s-]?code|ноу[\\s-]?код');
+const roleOk = (title) => ROLE_OK.test(title || '') && !OTHER_ROLE.test(title || '');
+
 function titleOff(title) {
   const t = title || '';
   const site = WEBFLOW.test(t) || sitesMatch(t) || TITLE_SITES.test(t);
@@ -289,11 +301,18 @@ function titleOff(title) {
 }
 
 function leadFromItem(item, src, cfg) {
+  if (src.vacancy && !roleOk(item.title)) return null; // вакансії: дивимось на назву посади, а не на обов'язки
   // Соцмережі: лише пости, де когось шукають, а не обговорення
   if (src.needIntent && !NEED.test(`${item.title}\n${item.text}`)) return null;
   if (titleOff(item.title)) return null;
   if (src.roleCheck && OTHER_ROLE.test(item.title) && !WEBFLOW.test(item.title)) return null;
   const c = classify(`${item.title}\n${item.text}`, cfg, src.only, src.titleSites ? { title: item.title } : {});
+  // Вакансія з відповідною назвою посади, але без збігу в тексті — тема з назви
+  if (src.vacancy && !c.cats.length && c.why === 'не про сайти' && !rejectReason(`${item.title}\n${item.text}`.replace(/https?:\/\/\S+/g, ' '), cfg)) {
+    const t = item.title || '';
+    const k = WEBFLOW.test(t) ? 'webflow' : /front|фронт|верст|html/i.test(t) ? 'layout' : 'sites';
+    if (cfg.cats[k] !== false) { c.cats = [k]; delete c.why; }
+  }
   // Рубрика біржі прямо каже «сайт під ключ» / «верстка» — довіряємо їй (якщо це не резюме і не стоп-слово)
   if (item.forceCats && item.forceCats.length && !c.why?.match(/резюме|стоп/)) {
     for (const k of item.forceCats) if (cfg.cats[k] !== false && !c.cats.includes(k)) c.cats.push(k);

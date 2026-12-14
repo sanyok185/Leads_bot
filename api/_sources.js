@@ -373,13 +373,13 @@ const BUILTIN = [
 // titleSites — «сайт під ключ» шукаємо лише в заголовку (на біржах в описах слово «website» буває всюди)
   { id: 'fh', name: 'Freelancehunt', every: 1, mode: 'recent', titleSites: true, fetch: freelancehunt },
   { id: 'fua', name: 'freelance.ua', every: 1, mode: 'recent', fetch: freelanceUa },
-  { id: 'robota', name: 'robota.ua (part-time і проєктна)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, fetch: robotaUa },
-  { id: 'djinni', name: 'Djinni (вакансії)', every: 10, mode: 'recent', titleSites: true, roleCheck: true, fetch: djinni },
-  { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', fetch: dou, only: ['webflow'] },
-  { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', fetch: jobicy, only: ['webflow'] },
-  { id: 'himalayas', name: 'Himalayas (контракт, part-time)', every: 20, mode: 'recent', titleSites: true, roleCheck: true, fetch: himalayas },
-  { id: 'happymonday', name: 'Happy Monday (сайт)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: happyMonday },
-  { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, fetch: remotive },
+  { id: 'robota', name: 'robota.ua (part-time і проєктна)', every: 15, mode: 'recent', titleSites: true, roleCheck: true, vacancy: true, fetch: robotaUa },
+  { id: 'djinni', name: 'Djinni (вакансії)', every: 10, mode: 'recent', titleSites: true, roleCheck: true, vacancy: true, fetch: djinni },
+  { id: 'dou', name: 'DOU (вакансії Webflow)', every: 15, mode: 'recent', vacancy: true, fetch: dou, only: ['webflow'] },
+  { id: 'jobicy', name: 'Jobicy (віддалені вакансії Webflow)', every: 30, mode: 'recent', vacancy: true, fetch: jobicy, only: ['webflow'] },
+  { id: 'himalayas', name: 'Himalayas (контракт, part-time)', every: 20, mode: 'recent', titleSites: true, roleCheck: true, vacancy: true, fetch: himalayas },
+  { id: 'happymonday', name: 'Happy Monday (сайт)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, vacancy: true, fetch: happyMonday },
+  { id: 'remotive', name: 'Remotive (контракт, фріланс, part-time)', every: 30, mode: 'recent', titleSites: true, roleCheck: true, vacancy: true, fetch: remotive },
 ];
 
 function hash(s) {
@@ -388,10 +388,13 @@ function hash(s) {
   return h.toString(36);
 }
 
+// Канали з вакансіями (а не замовленнями): для них важить лише назва посади
+const VACANCY_CHANNELS = new Set(['desjobua', 'cresume', 'digital_masons', 'prjctr', 'happymonday', 'bazuwork', 'lobbyx', 'freelancehuntjobs', 'wannaworkua', 'jobforukrainians', 'freelance_in_ukraine', 'freelancerinua']);
+
 function sourcesFor(cfg) {
   const list = BUILTIN.filter((s) => !cfg.off.includes(s.id));
   for (const ch of cfg.channels) {
-    list.push({ id: `tg:${ch.toLowerCase()}`, name: `@${ch}`, every: 1, mode: 'cursor', telegram: true, fetch: () => telegramChannel(ch) });
+    list.push({ id: `tg:${ch.toLowerCase()}`, name: `@${ch}`, every: 1, mode: 'cursor', telegram: true, vacancy: VACANCY_CHANNELS.has(ch.toLowerCase()), fetch: () => telegramChannel(ch) });
   }
   // Твій Telegram-акаунт: чати й закриті канали з папки (бібліотеку завантажуємо лише тоді, коли вона потрібна)
   if (cfg.accountOn && process.env.TG_API_ID && process.env.TG_API_HASH) {
