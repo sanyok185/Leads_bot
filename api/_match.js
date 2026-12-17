@@ -24,6 +24,7 @@ const TITLE_SITES = rx('^[^\\p{L}\\d]*(?:(?:new|small|simple|corporate|business|
 const SITES = [
   rx(`(?:сайт\\S*|лендинг\\S*|лендінг\\S*|магазин\\S*)\\s+(?:під|под)\\s+ключ`),
   rx(`${SITE_VERB}\\s+(?:\\S+\\s+){0,3}?${SITE_WORD}(?![${L}])`),
+  rx(`${SITE_WORD}\\s+(?:на|под|під|on)\\s+(?:wordpress|woocommerce|wp|вордпрес)`),
   rx('лендинг|лендінг|landing[\\s-]?page|сайт-візитк|сайт-визитк|(?:корпоративн|односторінков|одностраничн|багатосторінков|многостраничн)\\S*\\s+сайт'),
   rx('сайт\\S*\\s+для\\s+(?:компан|бізнес|бизнес|студі|студи|салон|клінік|клиник|ресторан|кафе|школ|магазин|бренд|агенц|фірм|фирм|стоматол|готел|отел|фітнес|фитнес|юрист|адвокат)'),
   /\b(?:build|create|design|develop|make|redesign|rebuild|revamp|remake|need|needs|needed|want)\w*\s+(?:\S+\s+){0,4}?(?:website|web\s?site|landing\s?page|one[- ]pager)s?\b/i,
@@ -103,12 +104,15 @@ const wordRx = (w) => {
   return new RegExp(`(?<![${L}])${escapeRe(t)}${whole ? `(?![${L}])` : ''}`, 'iu');
 };
 
+// WordPress/WooCommerce з версткою з Figma — підходить (це та сама верстка на коді)
+const WP_WORDS = rx('^(?:wordpress|вордпрес|woocommerce|elementor)$');
+const WP_FIGMA = rx('figma|фігм|фигм|макет|верстк|верстальн|верстальщ|зверстат|сверстат|тем[уиа]\\s+(?:для\\s+)?(?:wordpress|wp)|(?:wordpress|wp)[\\s-]+тем|custom\\s+theme|psd');
 // Причини відкинути (резюме, реклама, повний день, чужа платформа, стоп-слово)
 function rejectReason(t, cfg) {
   if (NOT_ORDER.test(t) || (SELF_INTRO.test(t) && !NEED.test(t))) return ('резюме/самореклама');
   if (isAd(t)) return ('реклама послуг');
   if (FULLTIME.test(t) && !NOT_FULLTIME.test(t)) return ('повний робочий день');
-  const platform = !WEBFLOW.test(t) && (cfg.platforms || []).find((w) => w && wordRx(w).test(t));
+  const platform = !WEBFLOW.test(t) && (cfg.platforms || []).find((w) => w && wordRx(w).test(t) && !(WP_WORDS.test(w) && WP_FIGMA.test(t)));
   if (platform) return (`інша платформа «${platform}»`);
   const stop = (cfg.stop || []).find((w) => w && wordRx(w).test(t));
   if (stop) return (`стоп-слово «${stop}»`);
