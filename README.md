@@ -154,3 +154,8 @@
 - Якщо джерело кілька разів поспіль не відповідає, бот перевіряє його раз на 10 хвилин, а в /status показує ⚠️ і причину.
 - Одна перевірка — близько 4 команд до Upstash, тобто приблизно 175 тис. на місяць при запуску щохвилини. Якщо Vercel чи Upstash попередять про ліміти, постав у cron-job.org запуск раз на 2 хвилини.
 - Локально без Telegram і бази: `node scripts/dry-run.js`.
+
+## Пошук по всьому вебу (необов'язково)
+- `BRAVE_API_KEY` — ключ Brave Search API (brave.com/search/api, безкоштовний план). Раз на годину шукає по вебу свіжі (за добу) сторінки «потрібен сайт», «шукаю розробника сайту», «need a webflow developer» тощо.
+- `BSKY_HANDLE` + `BSKY_APP_PASSWORD` — акаунт Bluesky і пароль застосунку (Settings → App passwords). Кожні 10 хв шукає пости «потрібен сайт», «looking for a webflow developer» тощо.
+- Google Alerts: створи сповіщення з доставкою в RSS і надішли боту `/add https://www.google.com/alerts/feeds/…`.

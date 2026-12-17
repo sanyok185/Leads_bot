@@ -328,6 +328,72 @@ async function jobicy() {
     }));
 }
 
+
+// ---------- Hacker News: щомісячна гілка «Freelancer? Seeking freelancer?» ----------
+async function hackerNews() {
+  const since = Math.floor(Date.now() / 1000) - 3 * 86400;
+  const d = await get(`https://hn.algolia.com/api/v1/search_by_date?query=${encodeURIComponent('"SEEKING FREELANCER"')}&tags=comment&numericFilters=created_at_i>${since}&hitsPerPage=50`, { json: true });
+  return (d.hits || [])
+    .filter((h) => /seeking\s+freelancer/i.test(h.comment_text || ''))
+    .map((h) => {
+      const text = stripTags(decode((h.comment_text || '').replace(/<p>/g, '\n')));
+      const first = text.replace(/^\s*seeking\s+freelancer\s*[-–—:|]*\s*/i, '').split('\n')[0];
+      return {
+        key: `hn:${h.objectID}`,
+        title: oneLine(first).slice(0, 140) || 'Seeking freelancer',
+        text,
+        url: `https://news.ycombinator.com/item?id=${h.objectID}`,
+        date: (h.created_at_i || 0) * 1000 || Date.now(),
+        via: 'Відповідь у гілці Hacker News або контакт з тексту',
+      };
+    });
+}
+
+// ---------- Bluesky: пошук постів «потрібен сайт» (потрібен пароль застосунку) ----------
+const BSKY_QUERIES = ['потрібен сайт', 'потрібно зробити сайт', 'шукаю розробника сайту', 'потрібен лендінг', 'шукаю webflow', 'need a website developer', 'looking for a web developer', 'looking for a webflow developer', 'hiring webflow', 'need a landing page'];
+async function bluesky() {
+  const r = await fetch('https://bsky.social/xrpc/com.atproto.server.createSession', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: process.env.BSKY_HANDLE, password: process.env.BSKY_APP_PASSWORD }),
+  });
+  if (!r.ok) throw new Error(`Bluesky вхід: HTTP ${r.status}`);
+  const { accessJwt } = await r.json();
+  const since = new Date(Date.now() - 86400000).toISOString();
+  const out = [];
+  for (const q of BSKY_QUERIES) {
+    const d = await get(`https://bsky.social/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&sort=latest&since=${since}&limit=25`, { json: true, headers: { Authorization: `Bearer ${accessJwt}` } }).catch(() => ({ posts: [] }));
+    for (const p of d.posts || []) {
+      const text = (p.record && p.record.text) || '';
+      const rkey = (p.uri || '').split('/').pop();
+      const handle = p.author && p.author.handle;
+      out.push({
+        key: `bsky:${p.uri}`,
+        title: oneLine(text).slice(0, 120),
+        text,
+        url: `https://bsky.app/profile/${handle}/post/${rkey}`,
+        date: Date.parse(p.indexedAt || (p.record && p.record.createdAt)) || Date.now(),
+        via: `Bluesky: @${handle}`,
+      });
+    }
+  }
+  return out.filter((x, i) => out.findIndex((y) => y.key === x.key) === i);
+}
+
+// ---------- Brave Search: пошук по всьому вебу за останню добу (потрібен ключ) ----------
+const WEB_QUERIES = ['"потрібен сайт" OR "потрібно зробити сайт" OR "потрібна розробка сайту"', '"шукаю розробника сайту" OR "шукаємо розробника сайту" OR "шукаю веб-розробника"', '"потрібен лендінг" OR "потрібен лендинг" OR "зробити лендінг"', '"looking for a webflow developer" OR "need a webflow developer" OR "hiring webflow"', '"need a website built" OR "looking for someone to build a website"'];
+async function braveWeb() {
+  const q = WEB_QUERIES[Math.floor(Date.now() / 3600000) % WEB_QUERIES.length]; // щогодини наступний запит
+  const d = await get(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&freshness=pd&count=20`, { json: true, headers: { Accept: 'application/json', 'X-Subscription-Token': process.env.BRAVE_API_KEY } });
+  return ((d.web && d.web.results) || []).map((w) => ({
+    key: `web:${hash(w.url)}`,
+    title: oneLine(stripTags(decode(w.title || ''))),
+    text: stripTags(decode([w.description, ...(w.extra_snippets || [])].join('\n'))),
+    url: w.url,
+    date: Date.parse(w.page_age) || Date.now(),
+    via: `Сторінка ${(() => { try { return new URL(w.url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })()}`,
+  }));
+}
+
 // ---------- Публічний Telegram-канал (сторінка t.me/s/…) ----------
 async function telegramChannel(name) {
   const html = await get(`https://t.me/s/${encodeURIComponent(name)}`);
@@ -406,6 +472,12 @@ function sourcesFor(cfg) {
   // Threads — лише коли є токен
   if (process.env.THREADS_TOKEN && !cfg.off.includes('threads')) {
     list.push({ id: 'threads', name: 'Threads', every: 10, mode: 'recent', needIntent: true, fetch: threads });
+  }
+  if (process.env.BSKY_HANDLE && process.env.BSKY_APP_PASSWORD && !cfg.off.includes('bsky')) {
+    list.push({ id: 'bsky', name: 'Bluesky (пошук постів)', every: 10, mode: 'recent', needIntent: true, fetch: bluesky });
+  }
+  if (process.env.BRAVE_API_KEY && !cfg.off.includes('web')) {
+    list.push({ id: 'web', name: 'Пошук по вебу (Brave)', every: 60, mode: 'recent', needIntent: true, fetch: braveWeb });
   }
   for (const url of cfg.rss) {
     const id = `rss:${hash(url)}`;
